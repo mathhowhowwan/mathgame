@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>推理闖關：步步有理</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.7.1/firebase-app.js';
+import {getFirestore,collection,addDoc,query,orderBy,limit,getDocs,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.7.1/firebase-firestore.js';
+const app=initializeApp({apiKey:"AIzaSyCHYtmrbMTxQhsSm9qjspiz-OVs2Jwv9jA",authDomain:"my-teaching-tools-ae1ac.firebaseapp.com",projectId:"my-teaching-tools-ae1ac",storageBucket:"my-teaching-tools-ae1ac.firebasestorage.app",messagingSenderId:"817693080761",appId:"1:817693080761:web:27f1226f1f024713fc6f68"});
+const db=getFirestore(app),COL='proof-order-game_scores';
+window._fbSave=e=>addDoc(collection(db,COL),{...e,timestamp:serverTimestamp()});
+window._fbLoad=async()=>(await getDocs(query(collection(db,COL),orderBy('total','desc'),limit(400)))).docs.map(d=>d.data());
+</script>
+<style>
+/* VOICE: 課堂上的闖關，清楚、鼓勵、不吵
+   IDEA: 黑板上排證明卡片——老師把步驟寫在卡片上，學生上台排順序
+   PICTURE: 題目圖形＋可拖曳的證明卡片本身
+   COLOUR and TYPE: 黑板綠底、粉筆白卡片、黃粉筆強調；Noto Sans TC＋STIX Two 數學式
+   LAYOUT: 頂部關卡列（前導／正式），題目在上，卡片池與我的證明並排（手機上下） */
+:root{color-scheme:light dark;--board:light-dark(#1d4a3b,#12302a);--bg:light-dark(#eef2ee,#0d1714);--card:light-dark(#ffffff,#1a2824);--ink:light-dark(#17221e,#e8efe9);--muted:light-dark(#5b6b64,#9fb2a9);--line:light-dark(#cfd9d3,#2c3f38);--chalk:#f4f1e8;--accent:#f2c94c;--good:light-dark(#1f8a4c,#4cc985);--bad:light-dark(#c6403a,#ff7a70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.mx{font-family:"STIX Two Text","Times New Roman","Noto Sans TC",serif;font-size:1.12em;letter-spacing:.01em}
+.ov{text-decoration:overline;text-decoration-thickness:1.5px;text-underline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--board);color:var(--chalk);padding:22px max(5vw,16px) 18px}
+.top h1{margin:0;font-size:clamp(26px,4vw,38px);line-height:1.1;font-weight:700}
+.top p{margin:6px 0 14px;color:#cfe0d6;font-size:15px}
+.grp{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+.grp>span{font-size:13px;color:#cfe0d6;width:64px}
+.lv{min-width:52px;min-height:44px;padding:4px 10px;border-radius:10px;border:1.5px solid rgba(244,241,232,.45);background:transparent;color:var(--chalk);line-height:1.15}
+.lv b{display:block;font-size:15px}.lv small{font-size:12px;color:var(--accent);letter-spacing:1px}
+.lv[aria-current=true]{background:var(--chalk);color:var(--board);border-color:var(--chalk)}
+.lv[aria-current=true] small{color:#a07800}
+@media(max-width:480px){.grp>span{width:100%}}
+.who{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 4px;font-size:15px}
+.who b{color:var(--accent);font-weight:700;margin-right:4px}
+.lnk{display:inline-flex;align-items:center;min-height:38px;padding:0 12px;border-radius:9px;border:1.5px solid rgba(244,241,232,.45);background:transparent;color:var(--chalk);font-size:14px;text-decoration:none}
+.lnk:hover{background:rgba(244,241,232,.12)}
+</style>
+<header class="top">
+  <h1>推理闖關：步步有理</h1>
+  <div class="who"><b id="whoTxt">尚未填寫班級座號</b><button class="lnk" id="editWho" type="button">修改</button><button class="lnk" id="openBoard" type="button">全班排行榜</button><a class="lnk" href="https://mathhowhowwan.github.io/mathgame/">回遊戲主頁</a></div>
+  <p>先用生活中的前因後果暖身，再把打亂的證明排成正確順序。有些關卡混了一張錯誤的卡片，不要放進去！</p>
+  <nav id="levels" aria-label="選擇關卡"></nav>
+</header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:20px max(4vw,14px) 40px}
+.prob{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.prob.solo{grid-template-columns:1fr}
+.prob h2{margin:0 0 6px;font-size:22px;line-height:1.2}
+.prob .tag{display:inline-block;font-size:13px;color:var(--muted);margin-bottom:6px}
+.prob p{margin:5px 0}.prob .k{font-weight:700;color:var(--board);margin-right:4px}
+.prob ol{margin:4px 0;padding-left:24px}
+:root[data-theme=dark] .prob .k{color:var(--accent)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .prob .k{color:var(--accent)}}
+.warn{color:var(--bad);font-size:14px}
+.fig svg{width:100%;max-height:220px;display:block}
+.fig line,.fig polyline{stroke:var(--ink);stroke-width:2;fill:none}
+.fig text{fill:var(--ink);font-size:18px;font-family:"STIX Two Text","Times New Roman",serif;font-style:italic}
+.fig .dash{stroke-dasharray:6 5}
+@media(max-width:700px){.prob{grid-template-columns:1fr}.fig svg{max-height:190px}}
+</style>
+<main>
+  <section class="prob" id="prob" aria-live="polite"></section>
+
+<style>
+.zones{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:18px}
+@media(max-width:760px){.zones{grid-template-columns:1fr}}
+.zone{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.zone h3{margin:0 0 4px;font-size:17px}.zone .hint{margin:0 0 10px;color:var(--muted);font-size:14px}
+.list{list-style:none;margin:0;padding:0;min-height:120px;display:flex;flex-direction:column;gap:8px;border-radius:10px}
+#proof{counter-reset:step;padding:4px;border:2px dashed var(--line)}
+#proof:empty::before{content:"把卡片點進來或拖進來";color:var(--muted);padding:40px 0;text-align:center;display:block;font-size:15px}
+.cd{display:flex;align-items:center;gap:10px;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:9px 10px;min-height:52px;touch-action:none;user-select:none;-webkit-user-select:none;transition:border-color .2s,background .2s}
+#pool .cd{cursor:pointer}#pool .cd:hover{border-color:var(--board)}
+#proof .cd{counter-increment:step}
+#proof .cd::before{content:counter(step);flex:none;width:26px;height:26px;border-radius:50%;background:var(--board);color:var(--chalk);display:grid;place-items:center;font-size:14px;font-weight:700}
+#proof.chain .cd:not(:last-child)::after{content:"↓";position:absolute;left:22px;bottom:-15px;font-size:13px;color:var(--muted)}
+#proof.chain .cd{position:relative}
+.tx{flex:1;line-height:1.45}.rs{display:inline-block;margin-left:8px;font-size:13px;color:var(--muted)}
+.ctl{flex:none;display:flex;gap:4px}
+.ctl button{width:36px;height:36px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:14px;padding:0}
+#pool .ctl{display:none}
+.cd.ok{border-color:var(--good);background:color-mix(in srgb,var(--good) 12%,var(--bg))}
+.cd.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--bg))}
+.sortable-ghost{opacity:.35}.sortable-chosen{box-shadow:0 6px 18px rgba(0,0,0,.18)}
+</style>
+  <div class="zones">
+    <section class="zone">
+      <h3>卡片池</h3>
+      <p class="hint">點一下卡片，它就會加到右邊最後面；也可以直接拖過去。</p>
+      <ul class="list" id="pool"></ul>
+    </section>
+    <section class="zone">
+      <h3 id="ptitle">我的證明</h3>
+      <p class="hint">拖曳調整順序，或用 ▲ ▼ 移動；按 ✕ 放回卡片池。</p>
+      <ol class="list" id="proof"></ol>
+    </section>
+  </div>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;align-items:center}
+.btn{min-height:46px;padding:0 22px;border-radius:12px;border:0;font-weight:700;font-size:16px}
+.go{background:var(--board);color:var(--chalk)}.alt{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.next{background:var(--accent);color:#2b2200}
+.btn[hidden]{display:none}
+.tries{margin-left:auto;color:var(--muted);font-size:14px}
+.fb{margin-top:14px;border-radius:12px;padding:14px 16px;border:1.5px solid var(--line);background:var(--card)}
+.fb:empty{display:none}.fb.win{border-color:var(--good)}.fb.lose{border-color:var(--bad)}
+.fb strong{display:block;font-size:18px;margin-bottom:4px}.fb ul{margin:6px 0 0;padding-left:20px}
+.foot{margin-top:28px;color:var(--muted);font-size:13px}
+</style>
+  <div class="bar">
+    <button class="btn go" id="check">檢查答案</button>
+    <button class="btn alt" id="reset">重新開始</button>
+    <button class="btn next" id="next" hidden>下一關 →</button>
+    <span class="tries" id="tries"></span>
+  </div>
+  <div class="fb" id="fb" role="status"></div>
+  <p class="foot">正式關卡改編自康軒版九年級上學期 3-1「證明與推理」課本與習作。每過一關，成績會記錄到全班排行榜。<a href="https://mathhowhowwan.github.io/mathgame/">回遊戲主頁</a></p>
+</main>
+
+<style>
+.mask{position:fixed;inset:0;background:rgba(5,20,14,.62);display:grid;place-items:center;padding:16px;z-index:50}
+.mask[hidden]{display:none}
+.dlg{background:var(--card);color:var(--ink);border-radius:16px;padding:22px;width:min(420px,100%);max-height:88vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.dlg.wide{width:min(560px,100%)}
+.dlg h2{margin:0 0 4px;font-size:22px;line-height:1.2}
+.dlg .sub{margin:0 0 14px;color:var(--muted);font-size:14px}
+.fld{display:block;margin-bottom:12px;font-weight:700;font-size:15px}
+.fld input,.dlg select{display:block;width:100%;margin-top:4px;font:inherit;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.err{color:var(--bad);font-size:14px;min-height:1.4em;margin:0 0 8px}
+.dlg .btn{width:100%}
+.bl{list-style:none;margin:10px 0 14px;padding:0;display:flex;flex-direction:column;gap:6px}
+.bl li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.bl li.me{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.bl .rk{font-weight:700;text-align:center}.bl .nm{overflow-wrap:anywhere}.bl .sc{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bl small{color:var(--muted);display:block;font-size:12px}
+</style>
+<div class="mask" id="whoDlg" hidden>
+  <form class="dlg" id="whoForm" novalidate>
+    <h2>開始闖關前，先填班級座號</h2>
+    <p class="sub">過關成績會顯示在全班排行榜上。</p>
+    <div class="row2">
+      <label class="fld">班級<input id="pcls" maxlength="8" autocomplete="off" placeholder="例如：901"></label>
+      <label class="fld">座號<input id="pseat" type="number" inputmode="numeric" min="1" max="60" placeholder="例如：5"></label>
+    </div>
+    <label class="fld">姓名（選填）<input id="pname" maxlength="10" autocomplete="off" placeholder="可以不填"></label>
+    <p class="err" id="werr"></p>
+    <button class="btn go" type="submit">開始闖關</button>
+  </form>
+</div>
+<div class="mask" id="boardDlg" hidden>
+  <div class="dlg wide" role="dialog" aria-labelledby="bt">
+    <h2 id="bt">全班排行榜</h2>
+    <p class="sub" id="bsrc">載入中…</p>
+    <select id="bcls" aria-label="篩選班級"></select>
+    <ol class="bl" id="blist"></ol>
+    <button class="btn alt" id="closeBoard" type="button">關閉</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
+<script>
+{
+/* 卡片格式：id: [敘述, 理由, 前置卡片(必須排在前面)]；[AB] 會顯示成線段 AB（上方加橫線） */
+const L = [
+ {pre:true, t:'鬧鐘事件', tag:'前導 1・一條因果鏈', scene:'小安今天上學遲到了。請從「最早的原因」排到「最後的結果」。', goal:'上學遲到',
+  cards:{a:['手機忘了充電','',[]],b:['手機沒電自動關機','',['a']],c:['鬧鐘沒有響','',['b']],d:['小安睡過頭','',['c']],e:['沒趕上公車','',['d']],f:['上學遲到','',['e']],x:['早餐吃了蛋餅','',[]]},
+  wrong:{x:'吃蛋餅和遲到沒有因果關係，放進來不能說明「為什麼遲到」。'}},
+ {pre:true, t:'枯萎的盆栽', tag:'前導 2・一條因果鏈', scene:'旅行回家後，陽台的盆栽枯萎了。請排出事情發生的前因後果。', goal:'盆栽枯萎',
+  cards:{a:['全家出國旅行兩週','',[]],b:['沒有人幫盆栽澆水','',['a']],c:['盆栽裡的土變得很乾','',['b']],d:['根吸不到水','',['c']],e:['葉子變黃、垂下來','',['d']],f:['盆栽枯萎','',['e']],x:['盆栽每天都被澆很多水','',[]]},
+  wrong:{x:'這和「沒有人澆水」互相矛盾。推理的每一步都不能和已知的事實衝突。'}},
+ {pre:true, t:'球賽延期', tag:'前導 3・兩個原因一起造成', scene:'學校的籃球賽延期了，原因不只一個。請排出前因後果：每件事的原因都要排在它前面。', goal:'球賽延期',
+  cards:{a:['颱風來襲','',[]],b:['連續下了兩天大雨','',['a']],c:['室外球場積水','',['b']],d:['政府宣布停班停課','',['a']],e:['主辦單位宣布球賽延期','',['c','d']],x:['球隊換了新球衣','',[]]},
+  wrong:{x:'換球衣不是延期的原因。只放「真的造成結果」的事件。'}},
+ {pre:true, t:'今天要帶什麼？', tag:'前導 4・用規則推出結論', scene:'每一步後面的括號是「理由」，就像證明一樣。', goal:'今天要帶室內鞋到學校',
+  rules:['下雨時，體育課改在體育館上。','在體育館上課，一定要穿室內鞋。','要穿室內鞋的日子，要把室內鞋帶到學校。'], given:'今天下雨。',
+  cards:{a:['今天下雨','已知',[]],b:['∴ 體育課改在體育館上','規則①',['a']],c:['∴ 上課要穿室內鞋','規則②',['b']],d:['∴ 今天要帶室內鞋到學校','規則③',['c']],x:['∴ 今天體育課停課','規則①',[]]},
+  wrong:{x:'規則①說的是「改到體育館上」，不是停課。理由要和規則說的內容完全一樣。'}},
+ {pre:true, t:'週末的公車', tag:'前導 5・兩個已知一起用', scene:'有一條規則要「兩個條件都成立」才能用，就像全等要湊齊三個條件。每一步後面的括號是理由。', goal:'星期六的公車改走替代路線',
+  rules:['週末而且是晴天，社區就會舉辦市集。','舉辦市集的日子，公園旁的道路會封閉。','道路封閉時，公車改走替代路線。'], given:'今天是星期六；今天是晴天。',
+  cards:{a:['今天是星期六','已知',[]],b:['今天是晴天','已知',[]],c:['∴ 社區舉辦市集','規則①',['a','b']],d:['∴ 公園旁的道路封閉','規則②',['c']],e:['∴ 公車改走替代路線','規則③',['d']],x:['∴ 公車停駛','規則③',[]]},
+  wrong:{x:'規則③說的是「改走替代路線」，不是停駛。推論不能比規則說得更多。'}},
+
+ {t:'等腰三角形的兩底角', tag:'正式 1・RHS 全等', given:'[AB]＝[AC]，[AM]⊥[BC]', goal:'∠B＝∠C',
+  fig:'<line x1="150" y1="25" x2="45" y2="195"/><line x1="150" y1="25" x2="255" y2="195"/><line x1="45" y1="195" x2="255" y2="195"/><line x1="150" y1="25" x2="150" y2="195"/><polyline points="150,181 164,181 164,195"/><text x="144" y="18">A</text><text x="28" y="212">B</text><text x="258" y="212">C</text><text x="144" y="216">M</text>',
+  cards:{b:['∠AMB＝∠AMC＝90°','[AM]⊥[BC]',[]],c:['[AB]＝[AC]','已知',[]],d:['[AM]＝[AM]','共用邊',[]],e:['∴ △ABM ≅ △ACM','RHS 全等',['b','c','d']],f:['∴ ∠B＝∠C','對應角相等',['e']]}, wrong:{}},
+ {t:'對頂角與平行', tag:'正式 2・SAS 全等', given:'[AO]＝[BO]，[CO]＝[DO]', goal:'[AC] // [BD]',
+  fig:'<line x1="40" y1="30" x2="260" y2="190"/><line x1="60" y1="190" x2="240" y2="30"/><line x1="40" y1="30" x2="60" y2="190"/><line x1="240" y1="30" x2="260" y2="190"/><text x="24" y="28">A</text><text x="266" y="204">B</text><text x="44" y="210">C</text><text x="248" y="26">D</text><text x="143" y="92">O</text>',
+  cards:{b:['[AO]＝[BO]','已知',[]],c:['∠AOC＝∠BOD','對頂角相等',[]],d:['[CO]＝[DO]','已知',[]],e:['∴ △AOC ≅ △BOD','SAS 全等',['b','c','d']],f:['∴ ∠A＝∠B','對應角相等',['e']],g:['∴ [AC] // [BD]','內錯角相等',['f']],x:['∠AOC＝∠BOD','內錯角相等',[]]},
+  wrong:{x:'∠AOC 和 ∠BOD 是兩直線相交形成的對頂角，不是內錯角。'}},
+ {t:'箏形的對角', tag:'正式 3・SSS 全等', given:'[AB]＝[AD]，[BC]＝[DC]', goal:'∠B＝∠D',
+  fig:'<line x1="150" y1="20" x2="55" y2="100"/><line x1="55" y1="100" x2="150" y2="205"/><line x1="150" y1="205" x2="245" y2="100"/><line x1="245" y1="100" x2="150" y2="20"/><line class="dash" x1="150" y1="20" x2="150" y2="205"/><text x="144" y="14">A</text><text x="36" y="106">B</text><text x="144" y="224">C</text><text x="252" y="106">D</text>',
+  cards:{b:['[AB]＝[AD]，[BC]＝[DC]','已知',[]],c:['[AC]＝[AC]','共用邊',[]],d:['∴ △ABC ≅ △ADC','SSS 全等',['b','c']],e:['∴ ∠B＝∠D','對應角相等',['d']],x:['∠BAC＝∠DAC','[AC] 平分 ∠BAD',[]]},
+  wrong:{x:'已知條件裡沒有「[AC] 平分 ∠BAD」，這要證完全等之後才推得出來，不能先拿來用。'}},
+ {t:'一雙對邊平行且相等', tag:'正式 4・SAS 全等', given:'[AB] // [CD]，[AB]＝[CD]', goal:'[AD] // [BC]',
+  fig:'<line x1="70" y1="40" x2="270" y2="40"/><line x1="270" y1="40" x2="230" y2="190"/><line x1="230" y1="190" x2="30" y2="190"/><line x1="30" y1="190" x2="70" y2="40"/><line class="dash" x1="70" y1="40" x2="230" y2="190"/><text x="58" y="30">A</text><text x="274" y="30">B</text><text x="236" y="210">C</text><text x="14" y="210">D</text>',
+  cards:{b:['∠BAC＝∠DCA','[AB] // [CD]，內錯角相等',[]],c:['[AB]＝[CD]','已知',[]],d:['[AC]＝[CA]','共用邊',[]],e:['∴ △ABC ≅ △CDA','SAS 全等',['b','c','d']],f:['∴ ∠BCA＝∠DAC','對應角相等',['e']],g:['∴ [AD] // [BC]','內錯角相等',['f']],x:['∠BAC＝∠DCA','對頂角相等',[]]},
+  wrong:{x:'∠BAC 和 ∠DCA 沒有共用頂點，不是對頂角；它們相等是因為 [AB] // [CD] 的內錯角。'}},
+ {t:'平行截出相似形', tag:'正式 5・AA 相似', given:'[DE] // [BC]', goal:'[AD]：[AB]＝[DE]：[BC]',
+  fig:'<line x1="150" y1="20" x2="35" y2="195"/><line x1="150" y1="20" x2="265" y2="195"/><line x1="35" y1="195" x2="265" y2="195"/><line x1="112" y1="78" x2="188" y2="78"/><text x="144" y="14">A</text><text x="18" y="212">B</text><text x="268" y="212">C</text><text x="92" y="82">D</text><text x="194" y="82">E</text>',
+  cards:{b:['∠A＝∠A','共用角',[]],c:['∠ADE＝∠ABC','[DE] // [BC]，同位角相等',[]],d:['∴ △ADE ∼ △ABC','AA 相似',['b','c']],e:['∴ [AD]：[AB]＝[DE]：[BC]','對應邊成比例',['d']],x:['∴ △ADE ≅ △ABC','ASA 全等',[]]},
+  wrong:{x:'△ADE 比 △ABC 小，兩個三角形只是相似（形狀相同），不是全等。'}},
+ {t:'直角三角形與因數', tag:'正式 6・平方差公式', given:'∠C＝90°，[BC]＝7，[AC]＝b，[AB]＝c，b、c 為正整數', goal:'(c＋b) 是 49 的因數',
+  fig:'<line x1="40" y1="190" x2="40" y2="50"/><line x1="40" y1="190" x2="260" y2="190"/><line x1="40" y1="50" x2="260" y2="190"/><polyline points="40,174 56,174 56,190"/><text x="34" y="42">B</text><text x="22" y="210">C</text><text x="264" y="210">A</text><text x="20" y="125">7</text><text x="144" y="214">b</text><text x="156" y="108">c</text>',
+  cards:{a:['7²＋b²＝c²','畢氏定理',[]],c:['c²－b²＝49','移項',['a']],d:['(c－b)(c＋b)＝49','平方差公式',['c']],e:['c－b＞0，c＋b＞0，皆為整數','c＞b＞0',[]],f:['∴ (c＋b) 是 49 的因數','因數的意義',['d','e']],x:['(c－b)²＝49','平方差公式',[]]},
+  wrong:{x:'c²－b² 要拆成 (c－b)(c＋b)，不是 (c－b)²。'}},
+ {t:'兩個正三角形', tag:'正式 7・挑戰', given:'B、C、E 共線，△ABC、△DCE 為正三角形', goal:'[BD]＝[AE]',
+  fig:'<line x1="20" y1="195" x2="280" y2="195"/><line x1="20" y1="195" x2="80" y2="91"/><line x1="80" y1="91" x2="140" y2="195"/><line x1="140" y1="195" x2="210" y2="74"/><line x1="210" y1="74" x2="280" y2="195"/><line class="dash" x1="20" y1="195" x2="210" y2="74"/><line class="dash" x1="80" y1="91" x2="280" y2="195"/><text x="74" y="82">A</text><text x="10" y="214">B</text><text x="134" y="216">C</text><text x="204" y="64">D</text><text x="282" y="214">E</text>',
+  cards:{a:['∠BCD＝∠BCA＋∠ACD＝60°＋∠ACD','正三角形內角 60°',[]],b:['∠ACE＝∠DCE＋∠ACD＝60°＋∠ACD','正三角形內角 60°',[]],c:['∴ ∠BCD＝∠ACE','等量代換',['a','b']],e:['[BC]＝[AC]','正三角形三邊相等',[]],f:['[CD]＝[CE]','正三角形三邊相等',[]],g:['∴ △BCD ≅ △ACE','SAS 全等',['c','e','f']],h:['∴ [BD]＝[AE]','對應邊相等',['g']],x:['[BD]＝[AE]','看圖量起來一樣長',[]]},
+  wrong:{x:'「看圖」「量出來」都不是理由，圖可能畫得不準，要用性質推出來。'}}
+];
+const PRE = L.filter(l => l.pre).length;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mx = s => esc(s).replace(/\[([A-Z]{2})\]/g, '<span class="ov">$1</span>');
+const PKEY = 'proofOrderPlayer', SKEY = 'quiz_scores_proof-order-game';
+const pad = s => String(parseInt(s || 0, 10) || 0).padStart(2, '0');
+const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || '') ?? d; } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+let me = Object.assign({cls: '', seat: '', name: ''}, lsGet(PKEY, {}));
+const bestKey = () => 'proofOrderBest4_' + me.cls + '_' + pad(me.seat);
+let best = lsGet(bestKey(), {});
+const save = () => lsSet(bestKey(), best);
+const myName = () => me.name;
+const showWho = () => { $('whoTxt').textContent = me.cls ? `${me.cls} 班 ${pad(me.seat)} 號${me.name ? '　' + me.name : ''}` : '尚未填寫班級座號'; };
+const openWho = () => { $('pcls').value = me.cls; $('pseat').value = me.seat; $('pname').value = me.name; $('werr').textContent = ''; $('whoDlg').hidden = false; setTimeout(() => $('pcls').focus(), 50); };
+const saveScore = (i, s, t) => {
+  const vals = Object.values(best);
+  const rec = {id: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()), cls: me.cls || '未填', seat: me.cls ? pad(me.seat) : '00', name: myName(),
+    stage: i, stageName: L[i].t, stars: s, tries: t, total: vals.reduce((a, b) => a + b, 0), cleared: vals.length, date: new Date().toLocaleDateString('zh-TW'), playedAt: new Date().toISOString()};
+  const all = lsGet(SKEY, []); all.push(rec); lsSet(SKEY, all);
+  try { window._fbSave && window._fbSave(rec).catch(() => {}); } catch (e) {}
+};
+let boardRows = [];
+const openBoard = async () => {
+  $('boardDlg').hidden = false; $('bsrc').textContent = '載入中…'; $('blist').innerHTML = '';
+  let rows = null, from = '雲端排行榜';
+  if (window._fbLoad) { try { rows = await Promise.race([window._fbLoad(), new Promise((_, j) => setTimeout(j, 5000))]); } catch (e) {} }
+  if (!rows) { rows = lsGet(SKEY, []); from = '暫時連不上雲端，先顯示這台裝置的紀錄'; }
+  const m = new Map();
+  rows.forEach(r => { const k = (r.cls || '未填') + '|' + (r.seat || '00'); const o = m.get(k); if (!o || (r.total || 0) > o.total) m.set(k, {cls: r.cls || '未填', seat: r.seat || '00', name: r.name || '', total: r.total || 0, cleared: r.cleared || 0}); });
+  boardRows = [...m.values()].sort((a, b) => b.total - a.total || b.cleared - a.cleared);
+  const classes = [...new Set(boardRows.map(r => r.cls))].sort();
+  const keep = $('bcls').value;
+  $('bcls').innerHTML = ['<option value="">全部班級</option>', ...classes.map(c => `<option value="${esc(c)}">${esc(c)} 班</option>`)].join('');
+  $('bcls').value = classes.includes(keep) ? keep : (classes.includes(me.cls) ? me.cls : '');
+  $('bsrc').textContent = `${from}・以各關最佳星數加總排名（滿分 ${L.length * 3} 顆星）`;
+  drawBoard();
+};
+const drawBoard = () => {
+  const c = $('bcls').value, list = boardRows.filter(r => !c || r.cls === c).slice(0, 50);
+  $('blist').innerHTML = list.length ? list.map((r, i) => { const mine = r.cls === me.cls && r.seat === pad(me.seat); return `<li class="${mine ? 'me' : ''}"><span class="rk">${i + 1}</span><span class="nm">${esc(r.cls)} 班 ${esc(r.seat)} 號 ${esc(r.name)}${mine ? '（你）' : ''}</span><span class="sc">★ ${Number(r.total) || 0}<small>過關 ${Number(r.cleared) || 0} / ${L.length}</small></span></li>`; }).join('') : '<li><span></span><span class="nm">目前還沒有紀錄，搶第一吧！</span><span></span></li>';
+};
+let cur = 0, tries = 0, done = false;
+const pool = $('pool'), proof = $('proof');
+
+const stars = n => n ? '★'.repeat(n) + '☆'.repeat(3 - n) : '';
+const chip = (l, i) => { const n = l.pre ? '前' + (i + 1) : String(i - PRE + 1); return `<button class="lv" data-i="${i}" aria-current="${i === cur}" aria-label="${esc(l.tag)} ${esc(l.t)}"><b>${n}</b><small>${stars(best[i] || 0) || '　'}</small></button>`; };
+const drawLevels = () => {
+  const items = L.map((l, i) => ({l, i}));
+  $('levels').innerHTML = `<div class="grp"><span>前導關</span>${items.filter(o => o.l.pre).map(o => chip(o.l, o.i)).join('')}</div><div class="grp"><span>正式關</span>${items.filter(o => !o.l.pre).map(o => chip(o.l, o.i)).join('')}</div>`;
+};
+const cardHTML = (l, id) => { const c = l.cards[id], f = l.pre ? esc : mx; return `<li class="cd" data-id="${id}"><span class="tx"><span class="${l.pre ? '' : 'mx'}">${f(c[0])}</span>${c[1] ? `<span class="rs">（${f(c[1])}）</span>` : ''}</span><span class="ctl"><button class="up" aria-label="上移">▲</button><button class="dn" aria-label="下移">▼</button><button class="rm" aria-label="放回卡片池">✕</button></span></li>`; };
+const shuffle = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+const valid = (l, seq) => seq.every((id, k) => !l.wrong[id] && l.cards[id][2].every(d => seq.indexOf(d) > -1 && seq.indexOf(d) < k));
+
+const load = i => {
+  cur = i; tries = 0; done = false;
+  const l = L[i], P = $('prob');
+  P.className = 'prob' + (l.fig ? '' : ' solo');
+  const head = `<span class="tag">${esc(l.tag)}</span><h2>${esc(l.t)}</h2>`;
+  const warn = Object.keys(l.wrong).length ? '<p class="warn">這一關混了一張錯誤的卡片！</p>' : '';
+  if (l.pre) {
+    P.innerHTML = `<div>${head}<p>${esc(l.scene)}</p>${l.rules ? `<p><span class="k">規則：</span></p><ol>${l.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ol><p><span class="k">已知：</span>${esc(l.given)}</p>` : ''}<p><span class="k">${l.rules ? '結論' : '結果'}：</span>${esc(l.goal)}</p>${warn}</div>`;
+  } else {
+    P.innerHTML = `<div>${head}<p><span class="k">已知：</span><span class="mx">${mx(l.given)}</span></p><p><span class="k">求證：</span><span class="mx">${mx(l.goal)}</span></p>${warn}</div><div class="fig"><svg viewBox="0 0 300 225" role="img" aria-label="${esc(l.t)}的圖形">${l.fig}</svg></div>`;
+  }
+  $('ptitle').textContent = l.pre ? '我的排列' : '我的證明';
+  proof.classList.toggle('chain', !!l.pre);
+  let ids = shuffle(Object.keys(l.cards)), n = 0;
+  while (n++ < 20 && valid(l, ids.filter(id => !l.wrong[id])) && ids.filter(id => !l.wrong[id]).length > 1) ids = shuffle(ids);
+  pool.innerHTML = ids.map(id => cardHTML(l, id)).join('');
+  proof.innerHTML = '';
+  $('fb').innerHTML = ''; $('fb').className = 'fb';
+  $('next').hidden = true; $('check').hidden = false;
+  $('tries').textContent = '';
+  drawLevels();
+};
+
+const clearMarks = () => document.querySelectorAll('.cd').forEach(c => c.classList.remove('ok', 'no'));
+
+const check = () => {
+  const l = L[cur];
+  const seq = [...proof.children].map(c => c.dataset.id);
+  const need = Object.keys(l.cards).filter(id => !l.wrong[id]);
+  clearMarks(); tries++;
+  const bad = seq.filter(id => l.wrong[id]);
+  const clean = seq.filter(id => !l.wrong[id]);
+  let firstWrong = -1;
+  seq.forEach((id, k) => {
+    const el = proof.children[k];
+    if (l.wrong[id]) { el.classList.add('no'); return; }
+    const ok = l.cards[id][2].every(d => { const p = seq.indexOf(d); return p > -1 && p < k; });
+    el.classList.add(ok ? 'ok' : 'no');
+    if (!ok && firstWrong < 0) firstWrong = k;
+  });
+  const missing = need.length - clean.length;
+  const win = !bad.length && !missing && firstWrong < 0;
+  const fb = $('fb');
+  $('tries').textContent = `已檢查 ${tries} 次`;
+  if (win) {
+    done = true;
+    const s = tries === 1 ? 3 : tries === 2 ? 2 : 1;
+    best[cur] = Math.max(best[cur] || 0, s); save(); drawLevels();
+    saveScore(cur, s, tries);
+    fb.className = 'fb win';
+    const last = cur === L.length - 1;
+    fb.innerHTML = `<strong>過關！${stars(s)}</strong>${l.pre ? '每件事的原因都排在它前面，前因後果很清楚。' : '每一步都有理由，順序也對了。'}${bad.length === 0 && Object.keys(l.wrong).length ? '你也成功避開了錯誤的卡片。' : ''}${cur === PRE - 1 ? '<br>前導關完成！證明其實就是這樣：每一步都要有原因（理由），原因要先出現。接著挑戰正式關吧。' : ''}${last ? '<br>全部關卡完成，太厲害了！' : ''}<br><button class="lnk" type="button" data-board style="color:var(--ink);border-color:var(--line);margin-top:8px">看全班排行榜</button>`;
+    $('next').hidden = last; $('check').hidden = true;
+    return;
+  }
+  const f = l.pre ? esc : mx;
+  const msgs = [];
+  bad.forEach(id => msgs.push(`錯誤卡片「${f(l.cards[id][0])}${l.cards[id][1] ? '（' + f(l.cards[id][1]) + '）' : ''}」不該放進來：${mx(l.wrong[id])}`));
+  if (missing > 0) msgs.push(`還少了 ${missing} 張卡片。`);
+  if (firstWrong >= 0) msgs.push(l.pre ? `第 ${firstWrong + 1} 張的「原因」還沒出現在它前面。想一想：這件事是因為什麼才發生的？` : `第 ${firstWrong + 1} 步要用到的條件，前面還沒出現。想一想：這一步是從哪幾步推出來的？`);
+  if (!msgs.length) msgs.push('再檢查一次順序。');
+  fb.className = 'fb lose';
+  fb.innerHTML = `<strong>還差一點</strong>綠色的卡片位置正確，紅色的需要調整。<ul>${msgs.map(m => `<li>${m}</li>`).join('')}</ul>`;
+};
+
+pool.addEventListener('click', e => { const c = e.target.closest('.cd'); if (!c || done) return; proof.appendChild(c); clearMarks(); });
+proof.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || done) return;
+  const c = b.closest('.cd');
+  if (b.classList.contains('up') && c.previousElementSibling) proof.insertBefore(c, c.previousElementSibling);
+  else if (b.classList.contains('dn') && c.nextElementSibling) proof.insertBefore(c.nextElementSibling, c);
+  else if (b.classList.contains('rm')) pool.appendChild(c);
+  clearMarks();
+});
+$('levels').addEventListener('click', e => { const b = e.target.closest('.lv'); if (b) load(Number(b.dataset.i)); });
+$('check').addEventListener('click', check);
+$('reset').addEventListener('click', () => load(cur));
+$('next').addEventListener('click', () => { load(cur + 1); window.scrollTo({top: 0, behavior: 'smooth'}); });
+
+if (window.Sortable) {
+  const opt = {group: 'proof', animation: 160, filter: '.ctl', preventOnFilter: false, delay: 120, delayOnTouchOnly: true, onEnd: clearMarks, onMove: () => !done};
+  Sortable.create(pool, opt); Sortable.create(proof, opt);
+}
+$('editWho').addEventListener('click', openWho);
+$('openBoard').addEventListener('click', openBoard);
+$('fb').addEventListener('click', e => { if (e.target.closest('[data-board]')) openBoard(); });
+$('closeBoard').addEventListener('click', () => { $('boardDlg').hidden = true; });
+$('boardDlg').addEventListener('click', e => { if (e.target === $('boardDlg')) $('boardDlg').hidden = true; });
+$('bcls').addEventListener('change', drawBoard);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('boardDlg').hidden = true; });
+$('whoForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const cls = $('pcls').value.trim(), seat = parseInt($('pseat').value, 10), name = $('pname').value.trim();
+  if (!cls) { $('werr').textContent = '請填寫班級。'; $('pcls').focus(); return; }
+  if (!(seat >= 1 && seat <= 60)) { $('werr').textContent = '請填寫 1 到 60 的座號。'; $('pseat').focus(); return; }
+  me = {cls, seat: String(seat), name}; lsSet(PKEY, me);
+  best = lsGet(bestKey(), {});
+  $('whoDlg').hidden = true; showWho(); drawLevels();
+});
+showWho();
+load(0);
+if (!me.cls) openWho();
+}
+</script>
+</body>
+</html>
