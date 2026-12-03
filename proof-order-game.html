@@ -42,6 +42,8 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .lv b{display:block;font-size:15px}.lv small{font-size:12px;color:var(--accent);letter-spacing:1px}
 .lv[aria-current=true]{background:var(--chalk);color:var(--board);border-color:var(--chalk)}
 .lv[aria-current=true] small{color:#a07800}
+.lv:disabled{opacity:.38;cursor:not-allowed;border-style:dashed}
+.lockmsg{font-style:normal;font-size:13px;color:#cfe0d6;width:100%;order:9}
 @media(max-width:480px){.grp>span{width:100%}}
 .who{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 4px;font-size:15px}
 .who b{color:var(--accent);font-weight:700;margin-right:4px}
@@ -270,16 +272,18 @@ let cur = 0, tries = 0, done = false;
 const pool = $('pool'), proof = $('proof');
 
 const stars = n => n ? '★'.repeat(n) + '☆'.repeat(3 - n) : '';
-const chip = (l, i) => { const n = l.pre ? '前' + (i + 1) : String(i - PRE + 1); return `<button class="lv" data-i="${i}" aria-current="${i === cur}" aria-label="${esc(l.tag)} ${esc(l.t)}"><b>${n}</b><small>${stars(best[i] || 0) || '　'}</small></button>`; };
+const preDone = () => L.every((l, i) => !l.pre || best[i]);
+const chip = (l, i) => { const n = l.pre ? '前' + (i + 1) : String(i - PRE + 1), lock = !l.pre && !preDone(); return `<button class="lv" data-i="${i}" aria-current="${i === cur}" ${lock ? 'disabled title="完成全部前導關後開放"' : ''} aria-label="${esc(l.tag)} ${esc(l.t)}${lock ? '（完成全部前導關後開放）' : ''}"><b>${n}</b><small>${lock ? '未開放' : (stars(best[i] || 0) || '　')}</small></button>`; };
 const drawLevels = () => {
   const items = L.map((l, i) => ({l, i}));
-  $('levels').innerHTML = `<div class="grp"><span>前導關</span>${items.filter(o => o.l.pre).map(o => chip(o.l, o.i)).join('')}</div><div class="grp"><span>正式關</span>${items.filter(o => !o.l.pre).map(o => chip(o.l, o.i)).join('')}</div>`;
+  $('levels').innerHTML = `<div class="grp"><span>前導關</span>${items.filter(o => o.l.pre).map(o => chip(o.l, o.i)).join('')}</div><div class="grp"><span>正式關</span>${preDone() ? '' : '<em class="lockmsg">完成 ' + PRE + ' 個前導關後開放</em>'}${items.filter(o => !o.l.pre).map(o => chip(o.l, o.i)).join('')}</div>`;
 };
 const cardHTML = (l, id) => { const c = l.cards[id], f = l.pre ? esc : mx; return `<li class="cd" data-id="${id}"><span class="tx"><span class="${l.pre ? '' : 'mx'}">${f(c[0])}</span>${c[1] ? `<span class="rs">（${f(c[1])}）</span>` : ''}</span><span class="ctl"><button class="up" aria-label="上移">▲</button><button class="dn" aria-label="下移">▼</button><button class="rm" aria-label="放回卡片池">✕</button></span></li>`; };
 const shuffle = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 const valid = (l, seq) => seq.every((id, k) => !l.wrong[id] && l.cards[id][2].every(d => seq.indexOf(d) > -1 && seq.indexOf(d) < k));
 
 const load = i => {
+  if (!L[i].pre && !preDone()) i = L.findIndex((l, k) => l.pre && !best[k]);
   cur = i; tries = 0; done = false;
   const l = L[i], P = $('prob');
   P.className = 'prob' + (l.fig ? '' : ' solo');
@@ -330,7 +334,7 @@ const check = () => {
     saveScore(cur, s, tries);
     fb.className = 'fb win';
     const last = cur === L.length - 1;
-    fb.innerHTML = `<strong>過關！${stars(s)}</strong>${l.pre ? '每件事的原因都排在它前面，前因後果很清楚。' : '每一步都有理由，順序也對了。'}${bad.length === 0 && Object.keys(l.wrong).length ? '你也成功避開了錯誤的卡片。' : ''}${cur === PRE - 1 ? '<br>前導關完成！證明其實就是這樣：每一步都要有原因（理由），原因要先出現。接著挑戰正式關吧。' : ''}${last ? '<br>全部關卡完成，太厲害了！' : ''}<br><button class="lnk" type="button" data-board style="color:var(--ink);border-color:var(--line);margin-top:8px">看全班排行榜</button>`;
+    fb.innerHTML = `<strong>過關！${stars(s)}</strong>${l.pre ? '每件事的原因都排在它前面，前因後果很清楚。' : '每一步都有理由，順序也對了。'}${bad.length === 0 && Object.keys(l.wrong).length ? '你也成功避開了錯誤的卡片。' : ''}${l.pre && preDone() && !L.slice(PRE).some((_, k) => best[PRE + k]) ? '<br>前導關完成！證明其實就是這樣：每一步都要有原因（理由），原因要先出現。接著挑戰正式關吧。' : ''}${last ? '<br>全部關卡完成，太厲害了！' : ''}<br><button class="lnk" type="button" data-board style="color:var(--ink);border-color:var(--line);margin-top:8px">看全班排行榜</button>`;
     $('next').hidden = last; $('check').hidden = true;
     return;
   }
@@ -353,7 +357,7 @@ proof.addEventListener('click', e => {
   else if (b.classList.contains('rm')) pool.appendChild(c);
   clearMarks();
 });
-$('levels').addEventListener('click', e => { const b = e.target.closest('.lv'); if (b) load(Number(b.dataset.i)); });
+$('levels').addEventListener('click', e => { const b = e.target.closest('.lv'); if (b && !b.disabled) load(Number(b.dataset.i)); });
 $('check').addEventListener('click', check);
 $('reset').addEventListener('click', () => load(cur));
 $('next').addEventListener('click', () => { load(cur + 1); window.scrollTo({top: 0, behavior: 'smooth'}); });
