@@ -1,0 +1,102 @@
+rules_version = '2';
+// 由 GitHub Actions 自動部署（.github/workflows/deploy-firestore-rules.yml）
+// 修改這個檔案並推到 main，就會自動部署到 my-teaching-tools-ae1ac
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /wordcloud_words/{document} {
+      allow read, write: if true;
+    }
+
+    // ===== 數學遊戲排行榜（新遊戲在下面加一個區塊）=====
+    match /game_scores_proportion/{document} {
+      allow read, create: if true;
+      allow delete: if false;
+    }
+
+    match /game_scores_ratio/{document} {
+      allow read, create: if true;
+      allow delete: if false;
+    }
+
+    match /circle-position-game_scores/{document} {
+      allow read, create: if true;
+      allow delete: if false;
+    }
+
+    match /game_scores_solve/{document} {
+      allow read, create: if true;
+      allow delete: if false;
+    }
+
+    match /inequality_scores/{document} {
+      allow read, create: if true;
+      allow delete: if false;
+    }
+
+    match /inequality_l1_scores/{document} {
+      allow read, create: if true;
+      allow delete: if false;
+    }
+
+    match /inequality_l2_scores/{document} {
+      allow read, create: if true;
+      allow delete: if false;
+    }
+
+    match /inequality_l3_scores/{document} {
+      allow read, create: if true;
+      allow delete: if false;
+    }
+
+    match /inequality_l4_scores/{document} {
+      allow read, create: if true;
+      allow delete: if false;
+    }
+
+    match /algebra1_scores/{document} {
+      allow read, create: if true;
+      allow delete: if false;
+    }
+
+    match /tugwar_scores/{document} {
+      allow read, create: if true;
+      allow delete: if false;
+    }
+
+    match /geometry6_concept_scores/{document} {
+      allow read, create: if true;
+      allow delete: if false;
+    }
+
+    match /geometry6_sym_scores/{document} {
+      allow read, create: if true;
+      allow delete: if false;
+    }
+
+    match /geometry6_view_scores/{document} {
+      allow read, create: if true;
+      allow delete: if false;
+    }
+
+    match /factoring-tile-game_scores/{document} {
+      allow read, create: if true;
+      allow delete: if false;
+    }
+
+    match /proof-order-game_scores/{document} {
+      allow read, create: if true;
+      allow delete: if false;
+    }
+
+    match /complete-square-sort_scores/{document} {
+      allow read, create: if true;
+      allow delete: if false;
+    }
+
+    // 其他集合預設禁止存取
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
