@@ -64,6 +64,12 @@ a.lnk{display:inline-flex;align-items:center}
 .bl{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .bl li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px;border:1px solid #ffffff30;border-radius:10px;background:#0002}
 .bl li.me{border-color:var(--yel)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs button{background:#0002;border:1.5px solid #ffffff40;color:var(--chalk);border-radius:99px;padding:6px 14px;min-height:40px;font-size:14px}
+.tabs button[aria-pressed=true]{background:var(--yel);color:#2a2200;border-color:var(--yel);font-weight:700}
+.lv button.mix{grid-column:1/-1;border-color:var(--pink);background:#ff8fa314}
+.lv button.mix b{color:var(--pink)}
+.pill.tm{color:var(--pink);font-variant-numeric:tabular-nums}
 .bl .rk{font-weight:700;text-align:center;color:var(--yel)}.bl .nm{overflow-wrap:anywhere}.bl .sc{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .bl small{color:var(--dim);display:block;font-size:12px}
 .mask{position:fixed;inset:0;background:#000a;display:grid;place-items:center;padding:16px;z-index:80}
@@ -93,7 +99,7 @@ a.lnk{display:inline-flex;align-items:center}
     </ol>
   </div>
   <div class="lv" id="lv"></div>
-  <div class="prev"><h3>排行榜前五名</h3><ol class="bl" id="plist"><li><span></span><span class="nm">載入中…</span><span></span></li></ol></div>
+  <div class="prev"><h3>總分排行榜前五名</h3><ol class="bl" id="plist"><li><span></span><span class="nm">載入中…</span><span></span></li></ol></div>
   <p class="src">題目取自課本 4-2 例題 4、5、7、隨堂練習與自我評量。每關最佳分數加總記錄到全班排行榜。</p>
 </section>
 
@@ -151,6 +157,7 @@ body.dragging,body.dragging *{cursor:grabbing!important}
     <span class="t" id="g-lv"></span>
     <span class="pill" id="g-n"></span>
     <span class="pill">得分 <b id="g-sc">0</b></span>
+    <span class="pill tm" id="g-tm" hidden>⏱ 0:00</span>
     <button class="home" id="g-home">回首頁</button>
   </div>
   <div class="prog"><i id="g-pg"></i></div>
@@ -211,6 +218,7 @@ body.dragging,body.dragging *{cursor:grabbing!important}
   <div class="dlg wide" role="dialog" aria-labelledby="bt">
     <h2 id="bt">全班排行榜</h2>
     <p class="sub" id="bsrc">載入中…</p>
+    <div class="tabs" id="btabs"></div>
     <select id="bcls" aria-label="篩選班級"></select>
     <ol class="bl" id="blist"></ol>
     <button class="btn ghost" id="closeBoard" type="button">關閉</button>
@@ -277,35 +285,57 @@ const escT=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;
 let me=Object.assign({cls:'',seat:'',name:''},store.get(PKEY)||{});
 const bestKey=()=>'completeSquareBest_'+me.cls+'_'+pad(me.seat);
 const MAXT=LV.reduce((a,l)=>a+l.probs.length*100,0);
-function saveRecord(lv,score){
-  const best=store.get(bestKey())||{};const vals=Object.values(best);
+const MIXN=8,MIXMAX=MIXN*150,MIX=LV.length; // 大亂鬥：8 題，每題正確分 100＋時間加分 50
+const fmt=t=>{t=Math.max(0,Math.round(t||0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+const lvName=l=>l===MIX?'大亂鬥':LV[l].name;
+const lvLen=l=>l===MIX?MIXN:LV[l].probs.length;
+const lvMax=l=>l===MIX?MIXMAX:LV[l].probs.length*100;
+const sumBest=b=>{let t=0,c=0;LV.forEach((_,i)=>{if(b[i]!=null){t+=b[i];c++}});return[t,c]};
+function saveRecord(lv,score,time){
+  const best=store.get(bestKey())||{};const[total,cleared]=sumBest(best);
   const rec={id:(window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now()),cls:me.cls||'未填',seat:me.cls?pad(me.seat):'00',name:me.name,
-    stage:lv,stageName:LV[lv].name,score,total:vals.reduce((a,b)=>a+b,0),cleared:vals.length,date:new Date().toLocaleDateString('zh-TW'),playedAt:new Date().toISOString()};
+    stage:lv,stageName:lvName(lv),score,total,cleared,date:new Date().toLocaleDateString('zh-TW'),playedAt:new Date().toISOString()};
+  if(lv===MIX)rec.time=time;
   const all=store.get(SKEY)||[];all.push(rec);store.set(SKEY,all);
   try{window._fbSave&&window._fbSave(rec).catch(()=>{})}catch(e){}
 }
-let boardRows=[];
+let RAW=[],boardRows=[],TAB='all',FROM='';
+const TABS=[['all','總分'],...LV.map((l,i)=>[i,l.name.split('　')[0]]),[MIX,'大亂鬥']];
 async function loadBoard(){
-  let rows=null,from='雲端排行榜';
+  let rows=null;FROM='雲端排行榜';
   for(let k=0;k<20&&!window._fbLoad;k++)await new Promise(r=>setTimeout(r,150));
   if(window._fbLoad){try{rows=await Promise.race([window._fbLoad(),new Promise((_,j)=>setTimeout(j,5000))])}catch(e){}}
-  if(!rows){rows=store.get(SKEY)||[];from='暫時連不上雲端，先顯示這台裝置的紀錄'}
-  const m=new Map();
-  rows.forEach(r=>{const k=(r.cls||'未填')+'|'+(r.seat||'00'),o=m.get(k);if(!o||(r.total||0)>o.total)m.set(k,{cls:r.cls||'未填',seat:r.seat||'00',name:r.name||'',total:r.total||0,cleared:r.cleared||0})});
-  boardRows=[...m.values()].sort((a,b)=>b.total-a.total||b.cleared-a.cleared);return from;
+  if(!rows){rows=store.get(SKEY)||[];FROM='暫時連不上雲端，先顯示這台裝置的紀錄'}
+  RAW=rows;buildRows();
 }
-const rowHTML=(r,i)=>{const mine=r.cls===me.cls&&r.seat===pad(me.seat);return `<li class="${mine?'me':''}"><span class="rk">${i+1}</span><span class="nm">${escT(r.cls)} 班 ${escT(r.seat)} 號 ${escT(r.name)}${mine?'（你）':''}</span><span class="sc">${Number(r.total)||0} 分<small>完成 ${Number(r.cleared)||0} / ${LV.length} 關</small></span></li>`};
+function buildRows(){
+  const m=new Map(),key=r=>(r.cls||'未填')+'|'+(r.seat||'00'),base=r=>({cls:r.cls||'未填',seat:r.seat||'00',name:r.name||''});
+  if(TAB==='all'){
+    RAW.forEach(r=>{const k=key(r),o=m.get(k);if(!o||(r.total||0)>o.v)m.set(k,{...base(r),v:r.total||0,sub:`完成 ${Number(r.cleared)||0} / ${LV.length} 關`,c:r.cleared||0,t:0})});
+  }else{
+    RAW.filter(r=>r.stage===TAB).forEach(r=>{const k=key(r),o=m.get(k),v=r.score||0,t=r.time||0;
+      if(!o||v>o.v||(v===o.v&&t<o.t))m.set(k,{...base(r),v,t,c:0,sub:TAB===MIX?`用時 ${fmt(t)}`:r.date||''})});
+  }
+  boardRows=[...m.values()].sort((a,b)=>b.v-a.v||b.c-a.c||a.t-b.t);
+}
+const rowHTML=(r,i)=>{const mine=r.cls===me.cls&&r.seat===pad(me.seat);return `<li class="${mine?'me':''}"><span class="rk">${i+1}</span><span class="nm">${escT(r.cls)} 班 ${escT(r.seat)} 號 ${escT(r.name)}${mine?'（你）':''}</span><span class="sc">${Number(r.v)||0} 分<small>${escT(r.sub)}</small></span></li>`};
 const EMPTY='<li><span></span><span class="nm">目前還沒有紀錄，搶第一吧！</span><span></span></li>';
-async function preview(){await loadBoard();$('plist').innerHTML=boardRows.length?boardRows.slice(0,5).map(rowHTML).join(''):EMPTY}
-async function openBoard(){
-  $('boardDlg').hidden=false;$('bsrc').textContent='載入中…';$('blist').innerHTML='';
-  const from=await loadBoard();
+async function preview(){const keep=TAB;TAB='all';await loadBoard();$('plist').innerHTML=boardRows.length?boardRows.slice(0,5).map(rowHTML).join(''):EMPTY;TAB=keep;buildRows()}
+async function openBoard(tab){
+  if(tab!==undefined)TAB=tab;
+  $('boardDlg').hidden=false;$('bsrc').textContent='載入中…';$('blist').innerHTML='';drawTabs();
+  await loadBoard();drawBoard();
+}
+function drawTabs(){$('btabs').innerHTML=TABS.map(([k,n])=>`<button type="button" data-t="${k}" aria-pressed="${k===TAB}">${n}</button>`).join('')}
+function drawBoard(){
+  buildRows();drawTabs();
   const classes=[...new Set(boardRows.map(r=>r.cls))].sort(),keep=$('bcls').value;
   $('bcls').innerHTML=['<option value="">全部班級</option>',...classes.map(c=>`<option value="${escT(c)}">${escT(c)} 班</option>`)].join('');
   $('bcls').value=classes.includes(keep)?keep:(classes.includes(me.cls)?me.cls:'');
-  $('bsrc').textContent=`${from}・三關最佳分數加總排名（滿分 ${MAXT} 分）`;drawBoard();
+  $('bsrc').textContent=FROM+'・'+(TAB==='all'?`三關最佳分數加總（滿分 ${MAXT} 分）`:TAB===MIX?`大亂鬥最佳成績（滿分 ${MIXMAX} 分，同分比用時）`:`${LV[TAB].name}最佳成績（滿分 ${lvMax(TAB)} 分）`);
+  listBoard();
 }
-function drawBoard(){const c=$('bcls').value,list=boardRows.filter(r=>!c||r.cls===c).slice(0,50);$('blist').innerHTML=list.length?list.map(rowHTML).join(''):EMPTY}
+function listBoard(){const c=$('bcls').value,list=boardRows.filter(r=>!c||r.cls===c).slice(0,50);$('blist').innerHTML=list.length?list.map(rowHTML).join(''):EMPTY}
 const showWho=()=>{$('whoTxt').textContent=me.cls?`${me.cls} 班 ${pad(me.seat)} 號${me.name?'　'+me.name:''}`:'尚未填寫班級座號'};
 const openWho=()=>{$('pcls').value=me.cls;$('pseat').value=me.seat;$('pname').value=me.name;$('werr').textContent='';$('whoDlg').hidden=false;setTimeout(()=>$('pcls').focus(),50)};
 
@@ -313,30 +343,34 @@ function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.to
 
 function renderLevels(){
   const best=store.get(bestKey())||{};
-  $('lv').innerHTML=LV.map((l,i)=>`<button data-l="${i}"><b>${l.name.split('　')[0]}</b>${l.name.split('　')[1]}<small>${l.desc}・${l.probs.length} 題</small><div class="best">${best[i]!=null?'最佳成績：'+best[i]+' / '+l.probs.length*100:'尚未挑戰'}</div></button>`).join('');
+  const mb=best.mix;
+  $('lv').innerHTML=LV.map((l,i)=>`<button data-l="${i}"><b>${l.name.split('　')[0]}</b>${l.name.split('　')[1]}<small>${l.desc}・${l.probs.length} 題</small><div class="best">${best[i]!=null?'最佳成績：'+best[i]+' / '+l.probs.length*100:'尚未挑戰'}</div></button>`).join('')
+   +`<button data-l="${MIX}" class="mix"><b>大亂鬥</b>三關題型全部混合，隨機 ${MIXN} 題・計時<small>每題排對得正確分（滿分 100），再加時間分：20 秒內排好 +50，之後每多 1 秒少 1 分。同分比總用時。</small><div class="best">${mb?`最佳成績：${mb.s} / ${MIXMAX}・用時 ${fmt(mb.t)}`:'尚未挑戰'}</div></button>`;
 }
 
 function startLevel(l){
   if(!me.cls){openWho();return}
-  S={lv:l,order:shuf(LV[l].probs.map((_,i)=>i)),idx:0,score:0};
+  const all=l===MIX?LV.flatMap((L,a)=>L.probs.map((_,b)=>[a,b])):LV[l].probs.map((_,b)=>[l,b]);
+  S={lv:l,list:shuf(all).slice(0,l===MIX?MIXN:all.length),idx:0,score:0,time:0};
   loadProb();show('s-game');
 }
-function cur(){return LV[S.lv].probs[S.order[S.idx]]}
+function cur(){const[a,b]=S.list[S.idx];return LV[a].probs[b]}
 function loadProb(){
   const p=cur();
   const ids=p.s.map((_,i)=>i);if(p.trap)ids.push('T');
-  S.pool=shuf(ids);S.placed=[];S.pts=100;S.done=false;S.marks=null;
+  S.pool=shuf(ids);S.placed=[];S.pts=100;S.done=false;S.marks=null;S.t0=Date.now();
   $('g-msg').textContent='';$('g-msg').className='msg';
   render();
 }
 function cardHTML(id){const p=cur();return M(id==='T'?p.trap[0]:p.s[id][0])}
 
 function render(){
-  const p=cur(),L=LV[S.lv],n=p.s.length;
-  $('g-lv').textContent=L.name;
-  $('g-n').textContent=`第 ${S.idx+1} / ${L.probs.length} 題`;
+  const p=cur(),n=p.s.length,N=lvLen(S.lv);
+  $('g-lv').textContent=S.lv===MIX?'大亂鬥　'+LV[S.list[S.idx][0]].name.split('　')[1]:lvName(S.lv);
+  $('g-n').textContent=`第 ${S.idx+1} / ${N} 題`;
+  $('g-tm').hidden=S.lv!==MIX;tick();
   $('g-sc').textContent=S.score;
-  $('g-pg').style.width=(S.idx/L.probs.length*100)+'%';
+  $('g-pg').style.width=(S.idx/N*100)+'%';
   $('g-q').innerHTML=M(p.eq);
   $('g-plab').textContent=(p.trap?'步驟卡（其中一張是陷阱卡，不要用！）':'步驟卡')+'：拖進左邊的位置，或點一下依序放入';
   let h=`<li class="first"><span class="n">0</span>${M(p.eq)}<span class="why">原式</span></li>`;
@@ -351,7 +385,7 @@ function render(){
   $('g-pool').innerHTML=S.done?'':S.pool.map(id=>`<button class="card" data-c="${id}">${cardHTML(id)}</button>`).join('');
   $('g-chk').hidden=$('g-hint').hidden=$('g-clr').hidden=S.done;
   $('g-next').hidden=!S.done;
-  $('g-next').textContent=S.idx+1<L.probs.length?'下一題 →':'看成績 →';
+  $('g-next').textContent=S.idx+1<N?'下一題 →':'看成績 →';
 }
 
 function place(id){
@@ -365,6 +399,8 @@ function unplace(i){
   if(S.done)return;
   const id=S.placed[i];S.placed.splice(i,1);S.pool.push(id);S.marks=null;sfx.back();msg('','');render();
 }
+function tick(){if(S&&S.lv===MIX){const run=S.done?0:(Date.now()-S.t0)/1000;$('g-tm').textContent='⏱ '+fmt(S.time+run)}}
+setInterval(tick,500);
 function msg(t,c){$('g-msg').innerHTML=t;$('g-msg').className='msg '+(c||'')}
 
 function check(){
@@ -372,9 +408,11 @@ function check(){
   if(S.placed.length<n){msg(`還有 ${n-S.placed.length} 個步驟沒排上去喔！`,'bad');sfx.bad();return}
   S.marks=S.placed.map((id,i)=>id===i?'good':'wrong');
   if(S.marks.every(m=>m=='good')){
-    S.done=true;S.score+=S.pts;sfx.ok();
-    const f=document.createElement('div');f.className='float';f.textContent='+'+S.pts;document.body.appendChild(f);setTimeout(()=>f.remove(),1000);
-    msg(`答對了！本題得 ${S.pts} 分。右邊黃字是每一步的理由，看一遍再往下。`,'ok');
+    S.done=true;let gain=S.pts,extra='';
+    if(S.lv===MIX){const sec=(Date.now()-S.t0)/1000,b=Math.max(0,50-Math.max(0,Math.floor(sec)-20));S.time+=sec;gain+=b;extra=`（正確分 ${S.pts}＋時間分 ${b}，用時 ${fmt(sec)}）`}
+    S.score+=gain;sfx.ok();
+    const f=document.createElement('div');f.className='float';f.textContent='+'+gain;document.body.appendChild(f);setTimeout(()=>f.remove(),1000);
+    msg(`答對了！本題得 ${gain} 分${extra}。右邊黃字是每一步的理由，看一遍再往下。`,'ok');
   }else{
     S.pts=Math.max(20,S.pts-25);sfx.bad();
     const ti=S.placed.indexOf('T');
@@ -393,15 +431,17 @@ function hint(){
 }
 function next(){
   S.idx++;
-  if(S.idx<LV[S.lv].probs.length){loadProb();return}
-  const max=LV[S.lv].probs.length*100,r=S.score/max,st=r>=.9?3:r>=.7?2:r>=.4?1:0;
-  const best=store.get(bestKey())||{};const nb=best[S.lv]==null||S.score>best[S.lv];
-  if(nb){best[S.lv]=S.score;store.set(bestKey(),best)}
-  saveRecord(S.lv,S.score);
+  if(S.idx<lvLen(S.lv)){loadProb();return}
+  const max=lvMax(S.lv),r=S.score/max,st=r>=.85?3:r>=.65?2:r>=.4?1:0,T=Math.round(S.time);
+  const best=store.get(bestKey())||{};let nb;
+  if(S.lv===MIX){const o=best.mix;nb=!o||S.score>o.s||(S.score===o.s&&T<o.t);if(nb)best.mix={s:S.score,t:T}}
+  else{nb=best[S.lv]==null||S.score>best[S.lv];if(nb)best[S.lv]=S.score}
+  if(nb)store.set(bestKey(),best);
+  saveRecord(S.lv,S.score,T);
   $('e-t').textContent=st==3?'配方高手！':st==2?'做得很好！':'再練習一下！';
   $('e-st').innerHTML=[0,1,2].map(i=>`<span class="${i<st?'':'off'}">★</span>`).join('');
   $('e-sc').textContent=S.score+' / '+max;
-  $('e-d').textContent=(nb?'新紀錄！':'')+LV[S.lv].name;
+  $('e-d').textContent=(nb?'新紀錄！':'')+lvName(S.lv)+(S.lv===MIX?`・總用時 ${fmt(T)}`:'');
   sfx.ok();show('s-end');
 }
 
@@ -482,10 +522,11 @@ $('g-chk').onclick=check;$('g-hint').onclick=hint;
 $('g-clr').onclick=()=>{S.pool.push(...S.placed);S.placed=[];S.marks=null;msg('','');sfx.back();render()};
 $('g-next').onclick=next;
 const home=()=>{S=null;renderLevels();show('s-start');preview()};
-$('editWho').onclick=openWho;$('openBoard').onclick=openBoard;$('e-board').onclick=openBoard;
+$('editWho').onclick=openWho;$('openBoard').onclick=()=>openBoard('all');$('e-board').onclick=()=>openBoard(S?S.lv:'all');
 $('closeBoard').onclick=()=>{$('boardDlg').hidden=true};
 $('boardDlg').addEventListener('click',e=>{if(e.target===$('boardDlg'))$('boardDlg').hidden=true});
-$('bcls').addEventListener('change',drawBoard);
+$('bcls').addEventListener('change',listBoard);
+$('btabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;TAB=b.dataset.t==='all'?'all':+b.dataset.t;drawBoard()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('boardDlg').hidden=true});
 $('whoForm').addEventListener('submit',e=>{
   e.preventDefault();
@@ -500,7 +541,7 @@ $('e-again').onclick=()=>startLevel(S.lv);
 
 /* ---------- 啟動（重新載入時保留進度） ---------- */
 window.claude?.hot?.snapshot?.(()=>({S}));
-function boot(d){showWho();preview();if(!me.cls)openWho();renderLevels();if(d&&d.S&&d.S.pool){S=d.S;render();show(S.done&&S.idx>=LV[S.lv].probs.length?'s-start':'s-game')}}
+function boot(d){showWho();preview();if(!me.cls)openWho();renderLevels();if(d&&d.S&&d.S.list){S=d.S;render();show('s-game')}}
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
 </script>
