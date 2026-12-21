@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>配方法步驟排序練習</title>
+<meta name="claude:search" content="國中數學 4-2 配方法解一元二次方程式的步驟排序練習遊戲。學生點選打亂的步驟卡，依正確順序排出移項、係數化為1、兩邊同加、配成完全平方式、開平方根到求解的過程。黑板粉筆風格，分三關：x平方係數為1、係數不為1、解的類型與陷阱卡。">
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.7.1/firebase-app.js';
+import {getFirestore,collection,addDoc,query,orderBy,limit,getDocs,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.7.1/firebase-firestore.js';
+const app=initializeApp({apiKey:"AIzaSyCHYtmrbMTxQhsSm9qjspiz-OVs2Jwv9jA",authDomain:"my-teaching-tools-ae1ac.firebaseapp.com",projectId:"my-teaching-tools-ae1ac",storageBucket:"my-teaching-tools-ae1ac.firebasestorage.app",messagingSenderId:"817693080761",appId:"1:817693080761:web:27f1226f1f024713fc6f68"});
+const db=getFirestore(app),COL='complete-square-sort_scores';
+window._fbSave=e=>addDoc(collection(db,COL),{...e,timestamp:serverTimestamp()});
+window._fbLoad=async()=>(await getDocs(query(collection(db,COL),orderBy('total','desc'),limit(400)))).docs.map(d=>d.data());
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--board:#1e3a32;--board2:#17302a;--chalk:#f4f1e6;--dim:#b9c7bd;--yel:#ffd84d;--pink:#ff8fa3;--blue:#8fd3ff;--ok:#7ee08a;--bad:#ff6b6b;--wood:#7a4e2a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--wood);color:var(--chalk);font:17px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3,.chalk{font-family:"Klee One","Noto Sans TC",serif}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.frame{max-width:1000px;margin:0 auto;padding:14px}
+.board{background:radial-gradient(ellipse at 30% 20%,#2a4d43 0,var(--board) 45%,var(--board2) 100%);border:14px solid #5b3a1f;border-radius:10px;box-shadow:inset 0 0 60px #0008,0 10px 30px #0006;padding:clamp(16px,3vw,32px);min-height:calc(100vh - 28px);position:relative}
+.screen{display:none}.screen.on{display:block;animation:fade .35s}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}}
+/* math */
+.m{white-space:nowrap;font-family:"Times New Roman",serif;font-size:1.15em;letter-spacing:.02em}
+.m i{font-style:italic}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .15em;font-size:.85em}
+.fr>span:first-child{border-bottom:1.5px solid currentColor;padding:0 .2em}
+.sq{white-space:nowrap}.rad{border-top:1.5px solid currentColor;padding:0 .1em;margin-left:.05em}
+sup{font-size:.65em}
+</style>
+
+<div class="frame"><div class="board">
+
+<!-- 開始畫面 -->
+<style>
+.start h1{font-size:clamp(32px,6vw,52px);line-height:1.1;margin:.2em 0 .1em;color:var(--chalk)}
+.start .sub{color:var(--dim);margin:0 0 1.2em}
+.demo{border:2px dashed #ffffff40;border-radius:10px;padding:14px 18px;margin:0 0 22px;font-size:15px;color:var(--dim)}
+.demo .m{color:var(--chalk)}
+.demo ol{margin:.4em 0 0;padding-left:1.4em}
+.lv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.lv button{background:#ffffff0d;border:2px solid #ffffff40;border-radius:12px;color:var(--chalk);text-align:left;padding:16px 18px;min-height:44px;transition:.2s}
+.lv button:hover{background:#ffffff1c;border-color:var(--yel);transform:translateY(-2px)}
+.lv b{display:block;font-family:"Klee One",serif;font-size:22px;color:var(--yel)}
+.lv small{color:var(--dim);display:block;font-size:14px;margin-top:4px}
+.lv .best{color:var(--blue);font-size:13px;margin-top:6px}
+.src{color:var(--dim);font-size:13px;margin-top:20px}
+.who{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-bottom:14px;font-size:15px}
+.who b{color:var(--blue);font-weight:500}
+.lnk{background:none;border:0;color:var(--yel);text-decoration:underline;padding:8px 2px;min-height:40px;font-size:15px}
+a.lnk{display:inline-flex;align-items:center}
+.prev{margin-top:22px}.prev h3{font-size:20px;margin:0 0 8px;color:var(--yel)}
+.bl{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.bl li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px;border:1px solid #ffffff30;border-radius:10px;background:#0002}
+.bl li.me{border-color:var(--yel)}
+.bl .rk{font-weight:700;text-align:center;color:var(--yel)}.bl .nm{overflow-wrap:anywhere}.bl .sc{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bl small{color:var(--dim);display:block;font-size:12px}
+.mask{position:fixed;inset:0;background:#000a;display:grid;place-items:center;padding:16px;z-index:80}
+.mask[hidden]{display:none}
+.dlg{background:var(--board);border:8px solid #5b3a1f;border-radius:12px;padding:22px;width:min(420px,100%);max-height:90vh;overflow:auto;display:grid;gap:12px}
+.dlg.wide{width:min(560px,100%)}
+.dlg h2{margin:0;font-size:24px;color:var(--yel)}.dlg .sub{margin:0;color:var(--dim);font-size:14px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fld{display:grid;gap:4px;font-size:14px;color:var(--dim)}
+.fld input,.dlg select{font:inherit;font-size:16px;padding:10px;border-radius:8px;border:1.5px solid #ffffff50;background:#0003;color:var(--chalk);min-height:44px}
+.dlg select option{color:#111}
+.err{color:var(--pink);margin:0;min-height:1.2em;font-size:14px}
+.homel{display:inline-block;margin-top:14px;color:var(--dim);font-size:14px}
+</style>
+<section class="screen start on" id="s-start">
+  <div class="who"><b id="whoTxt">尚未填寫班級座號</b><button class="lnk" id="editWho" type="button">修改</button><button class="lnk" id="openBoard" type="button">全班排行榜</button><a class="lnk" href="https://mathhowhowwan.github.io/mathgame/">回遊戲主頁</a></div>
+  <p class="chalk" style="color:var(--yel);margin:0">第 4 章　4-2</p>
+  <h1>配方法・步驟排排看</h1>
+  <p class="sub">按住步驟卡拖到左邊，上下拖動調整順序，排出完整的配方法解題過程。也可以點一下依序放入。</p>
+  <div class="demo">配方法的固定流程（課本 P.175–178）：
+    <ol>
+      <li>常數項移到等號右邊</li>
+      <li>若 <span class="m"><i>x</i><sup>2</sup></span> 項係數不是 1，兩邊同除以係數</li>
+      <li>兩邊同加「<span class="m"><i>x</i></span> 項係數一半的平方」</li>
+      <li>左邊寫成完全平方式</li>
+      <li>開平方根（別忘了 ±），再求出 <span class="m"><i>x</i></span></li>
+    </ol>
+  </div>
+  <div class="lv" id="lv"></div>
+  <div class="prev"><h3>排行榜前五名</h3><ol class="bl" id="plist"><li><span></span><span class="nm">載入中…</span><span></span></li></ol></div>
+  <p class="src">題目取自課本 4-2 例題 4、5、7、隨堂練習與自我評量。每關最佳分數加總記錄到全班排行榜。</p>
+</section>
+
+<!-- 遊戲畫面 -->
+<style>
+.top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.top .t{font-family:"Klee One",serif;font-size:20px;color:var(--yel)}
+.pill{background:#0003;border-radius:99px;padding:4px 14px;font-size:15px}
+.home{background:none;border:1.5px solid #ffffff50;color:var(--dim);border-radius:8px;padding:6px 12px;min-height:40px}
+.prog{height:6px;background:#0004;border-radius:6px;overflow:hidden;margin-bottom:16px}
+.prog i{display:block;height:100%;background:var(--yel);transition:width .4s}
+.q{font-size:clamp(20px,3.6vw,28px);margin:4px 0 14px;font-family:"Klee One",serif}
+.q .m{color:var(--yel);font-size:1.1em}
+.cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px}
+@media(max-width:720px){.cols{grid-template-columns:minmax(0,1fr)}}
+.lab{font-size:14px;color:var(--dim);margin:0 0 8px}
+.ans{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ans li{display:flex;align-items:center;gap:10px;min-height:52px;border-radius:10px;padding:6px 10px;border:2px dashed #ffffff35}
+.ans li .n{flex:none;width:28px;height:28px;border-radius:50%;background:#ffffff18;display:grid;place-items:center;font-size:14px;color:var(--dim)}
+.ans li.fill{border-style:solid;border-color:#ffffff55;background:#ffffff0c;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.ans li.ph{opacity:.35;border-style:dashed;border-color:var(--yel)}
+.ans li.ph.out{opacity:.12}
+.pool.drop{outline:2px dashed var(--yel);outline-offset:6px;border-radius:10px}
+._dg{position:fixed;z-index:50;pointer-events:none;margin:0;list-style:none;transform:scale(1.04) rotate(-1.5deg);box-shadow:0 14px 30px #0008!important;transition:none!important;animation:none!important}
+li._dg{display:flex;align-items:center;gap:10px;background:#2f5247;border:2px solid var(--yel);border-radius:10px;padding:6px 10px;color:var(--chalk)}
+li._dg .n{display:none}
+body.dragging,body.dragging *{cursor:grabbing!important}
+.ans li.first{border:2px solid var(--blue);background:#8fd3ff14;cursor:default}
+.ans li.first .n{background:var(--blue);color:#123}
+.ans li.good{border-color:var(--ok);background:#7ee08a1e}
+.ans li.wrong{border-color:var(--bad);background:#ff6b6b22;animation:shake .4s}
+.ans li.pop{animation:pop .25s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.ans .why{margin-left:auto;font-size:13px;color:var(--yel);text-align:right;padding-left:8px}
+.ans .why .m{font-size:1em}
+.pool{display:flex;flex-wrap:wrap;gap:10px;align-content:flex-start}
+.card{background:var(--chalk);color:#1d2b26;border:none;border-radius:10px;padding:10px 14px;min-height:52px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;box-shadow:0 3px 0 #b5ad94,0 6px 12px #0004;transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translateY(-3px) rotate(-1deg)}
+.card:active{transform:translateY(1px);box-shadow:0 1px 0 #b5ad94}
+.card.pop{animation:pop .25s}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.btn{border:none;border-radius:10px;padding:10px 20px;min-height:46px;font-weight:700}
+.btn.go{background:var(--yel);color:#2a2200}
+.btn.ghost{background:#ffffff14;color:var(--chalk);border:1.5px solid #ffffff40}
+.btn:disabled{opacity:.4;cursor:default}
+.msg{margin-top:14px;min-height:28px;font-size:16px}
+.msg.ok{color:var(--ok)}.msg.bad{color:var(--pink)}
+.msg .m{font-size:1em}
+.float{position:fixed;left:50%;top:40%;font:700 44px "Klee One",serif;color:var(--yel);pointer-events:none;animation:up 1s forwards;transform:translateX(-50%)}
+@keyframes up{to{opacity:0;top:28%}}
+</style>
+<section class="screen" id="s-game">
+  <div class="top">
+    <span class="t" id="g-lv"></span>
+    <span class="pill" id="g-n"></span>
+    <span class="pill">得分 <b id="g-sc">0</b></span>
+    <button class="home" id="g-home">回首頁</button>
+  </div>
+  <div class="prog"><i id="g-pg"></i></div>
+  <div class="q">解 <span id="g-q"></span></div>
+  <div class="cols">
+    <div><p class="lab">解題過程（按住卡片可上下拖動調整；拖回右邊或點一下退回）</p><ol class="ans" id="g-ans"></ol></div>
+    <div><p class="lab" id="g-plab">步驟卡（依序點選）</p><div class="pool" id="g-pool"></div></div>
+  </div>
+  <div class="ctl">
+    <button class="btn go" id="g-chk">檢查</button>
+    <button class="btn ghost" id="g-hint">提示一步（−20）</button>
+    <button class="btn ghost" id="g-clr">全部退回</button>
+    <button class="btn go" id="g-next" hidden>下一題 →</button>
+  </div>
+  <div class="msg" id="g-msg"></div>
+  <a class="homel" href="https://mathhowhowwan.github.io/mathgame/">← 回遊戲主頁</a>
+</section>
+
+<!-- 結束畫面 -->
+<style>
+.end{text-align:center;padding-top:4vh}
+.end h2{font-size:clamp(32px,6vw,48px);margin:.2em 0}
+.stars{font-size:56px;letter-spacing:8px;color:var(--yel)}
+.stars .off{color:#ffffff30}
+.big{font:700 64px "Klee One",serif;color:var(--chalk);margin:.1em 0}
+.end p{color:var(--dim)}
+.end .ctl{justify-content:center}
+</style>
+<section class="screen end" id="s-end">
+  <h2 id="e-t">完成！</h2>
+  <div class="stars" id="e-st"></div>
+  <div class="big" id="e-sc"></div>
+  <p id="e-d"></p>
+  <div class="ctl">
+    <button class="btn go" id="e-again">再玩一次</button>
+    <button class="btn ghost" id="e-home">選其他關卡</button>
+    <button class="btn ghost" id="e-board">全班排行榜</button>
+  </div>
+  <a class="homel" href="https://mathhowhowwan.github.io/mathgame/">← 回遊戲主頁</a>
+</section>
+
+</div></div>
+
+<div class="mask" id="whoDlg" hidden>
+  <form class="dlg" id="whoForm" novalidate>
+    <h2>開始練習前，先填班級座號</h2>
+    <p class="sub">每關成績會顯示在全班排行榜上。</p>
+    <div class="row2">
+      <label class="fld">班級<input id="pcls" maxlength="8" autocomplete="off" placeholder="例如：801"></label>
+      <label class="fld">座號<input id="pseat" type="number" inputmode="numeric" min="1" max="60" placeholder="例如：5"></label>
+    </div>
+    <label class="fld">姓名（選填）<input id="pname" maxlength="10" autocomplete="off" placeholder="可以不填"></label>
+    <p class="err" id="werr"></p>
+    <button class="btn go" type="submit">開始</button>
+  </form>
+</div>
+<div class="mask" id="boardDlg" hidden>
+  <div class="dlg wide" role="dialog" aria-labelledby="bt">
+    <h2 id="bt">全班排行榜</h2>
+    <p class="sub" id="bsrc">載入中…</p>
+    <select id="bcls" aria-label="篩選班級"></select>
+    <ol class="bl" id="blist"></ol>
+    <button class="btn ghost" id="closeBoard" type="button">關閉</button>
+  </div>
+</div>
+
+<script>
+{
+/* ---------- 題庫（課本 4-2） ---------- */
+const LV=[
+ {name:'第一關　x² 係數為 1',desc:'例題 4、隨堂練習、自我評量',probs:[
+  {eq:'x^2-6x-391=0',s:[['x^2-6x=391','常數項移項'],['x^2-6x+3^2=391+3^2','同加 (\\frac{6}{2})^2'],['(x-3)^2=400','配成完全平方'],['x-3=±20','開平方根'],['x=23 或 x=-17','求出 x']]},
+  {eq:'x^2+8x-5=0',s:[['x^2+8x=5','常數項移項'],['x^2+8x+4^2=5+4^2','同加 (\\frac{8}{2})^2'],['(x+4)^2=21','配成完全平方'],['x+4=±\\sqrt{21}','開平方根'],['x=-4±\\sqrt{21}','求出 x']]},
+  {eq:'x^2+2x-1599=0',s:[['x^2+2x=1599','常數項移項'],['x^2+2x+1^2=1599+1^2','同加 (\\frac{2}{2})^2'],['(x+1)^2=1600','配成完全平方'],['x+1=±40','開平方根'],['x=39 或 x=-41','求出 x']]},
+  {eq:'x^2-10x+8=0',s:[['x^2-10x=-8','常數項移項'],['x^2-10x+5^2=-8+5^2','同加 (\\frac{10}{2})^2'],['(x-5)^2=17','配成完全平方'],['x-5=±\\sqrt{17}','開平方根'],['x=5±\\sqrt{17}','求出 x']]},
+  {eq:'x^2+10x-12=0',s:[['x^2+10x=12','常數項移項'],['x^2+10x+5^2=12+5^2','同加 (\\frac{10}{2})^2'],['(x+5)^2=37','配成完全平方'],['x+5=±\\sqrt{37}','開平方根'],['x=-5±\\sqrt{37}','求出 x']]},
+  {eq:'x^2+2x-3=0',s:[['x^2+2x=3','常數項移項'],['x^2+2x+1^2=3+1^2','同加 (\\frac{2}{2})^2'],['(x+1)^2=4','配成完全平方'],['x+1=±2','開平方根'],['x=1 或 x=-3','求出 x']]}
+ ]},
+ {name:'第二關　x² 係數不為 1',desc:'例題 5、自我評量：先化係數為 1',probs:[
+  {eq:'4x^2+8x+1=0',s:[['4x^2+8x=-1','常數項移項'],['x^2+2x=-\\frac{1}{4}','同 ÷ 4'],['x^2+2x+1^2=-\\frac{1}{4}+1^2','同加 (\\frac{2}{2})^2'],['(x+1)^2=\\frac{3}{4}','配成完全平方'],['x+1=±\\frac{\\sqrt{3}}{2}','開平方根'],['x=\\frac{-2±\\sqrt{3}}{2}','求出 x']]},
+  {eq:'-3x^2+2x+3=0',s:[['-3x^2+2x=-3','常數項移項'],['x^2-\\frac{2}{3}x=1','同 ÷ (−3)'],['x^2-\\frac{2}{3}x+(\\frac{1}{3})^2=1+(\\frac{1}{3})^2','同加 (\\frac{1}{3})^2'],['(x-\\frac{1}{3})^2=\\frac{10}{9}','配成完全平方'],['x-\\frac{1}{3}=±\\frac{\\sqrt{10}}{3}','開平方根'],['x=\\frac{1±\\sqrt{10}}{3}','求出 x']]},
+  {eq:'2x^2-8x+4=0',s:[['x^2-4x+2=0','同 ÷ 2'],['x^2-4x=-2','常數項移項'],['x^2-4x+2^2=-2+2^2','同加 (\\frac{4}{2})^2'],['(x-2)^2=2','配成完全平方'],['x-2=±\\sqrt{2}','開平方根'],['x=2±\\sqrt{2}','求出 x']]},
+  {eq:'-x^2-3x+5=0',s:[['-x^2-3x=-5','常數項移項'],['x^2+3x=5','同 ÷ (−1)'],['x^2+3x+(\\frac{3}{2})^2=5+(\\frac{3}{2})^2','同加 (\\frac{3}{2})^2'],['(x+\\frac{3}{2})^2=\\frac{29}{4}','配成完全平方'],['x+\\frac{3}{2}=±\\frac{\\sqrt{29}}{2}','開平方根'],['x=\\frac{-3±\\sqrt{29}}{2}','求出 x']]},
+  {eq:'-3x^2+18x+900=0',s:[['-3x^2+18x=-900','常數項移項'],['x^2-6x=300','同 ÷ (−3)'],['x^2-6x+3^2=300+3^2','同加 (\\frac{6}{2})^2'],['(x-3)^2=309','配成完全平方'],['x-3=±\\sqrt{309}','開平方根'],['x=3±\\sqrt{309}','求出 x']]}
+ ]},
+ {name:'第三關　解的類型＋陷阱卡',desc:'例題 7、會考題、浩南的錯誤：有一張錯誤步驟卡不能用',probs:[
+  {eq:'-3x^2+18x-27=0',s:[['-3x^2+18x=27','常數項移項'],['x^2-6x=-9','同 ÷ (−3)'],['x^2-6x+3^2=-9+3^2','同加 (\\frac{6}{2})^2'],['(x-3)^2=0','配成完全平方'],['x=3（重根）','平方為 0，x−3=0']],trap:['x^2-6x+6^2=-9+6^2','要加的是「一次項係數一半」的平方，應加 3² 不是 6²']},
+  {eq:'x^2-10x+35=0',s:[['x^2-10x=-35','常數項移項'],['x^2-10x+5^2=-35+5^2','同加 (\\frac{10}{2})^2'],['(x-5)^2=-10','配成完全平方'],['平方不可能為負數，無解','右邊為負數']],trap:['x-5=±\\sqrt{10}','(x−5)² = −10，右邊是負數，不能開平方根']},
+  {eq:'x^2+3x-5=0',s:[['x^2+3x=5','常數項移項'],['x^2+3x+(\\frac{3}{2})^2=5+(\\frac{3}{2})^2','同加 (\\frac{3}{2})^2'],['(x+\\frac{3}{2})^2=\\frac{29}{4}','配成完全平方'],['x+\\frac{3}{2}=±\\frac{\\sqrt{29}}{2}','開平方根'],['x=\\frac{-3±\\sqrt{29}}{2}','求出 x']],trap:['x=\\frac{-3+\\sqrt{29}}{2}','這是浩南的錯誤：漏掉 ±，只寫了一個解']},
+  {eq:'2x^2+16x=-32',s:[['x^2+8x=-16','同 ÷ 2'],['x^2+8x+4^2=-16+4^2','同加 (\\frac{8}{2})^2'],['(x+4)^2=0','配成完全平方'],['x=-4（重根）','平方為 0，x+4=0']],trap:['x^2+8x+4^2=-16','等量公理：左邊加 4²，右邊也要加 4²']},
+  {eq:'x^2+4x+7=0',s:[['x^2+4x=-7','常數項移項'],['x^2+4x+2^2=-7+2^2','同加 (\\frac{4}{2})^2'],['(x+2)^2=-3','配成完全平方'],['平方不可能為負數，無解','右邊為負數']],trap:['(x+2)^2=3','−7 + 4 = −3，不是 3']},
+  {eq:'x^2-8x=48',s:[['x^2-8x+4^2=48+4^2','同加 (\\frac{8}{2})^2'],['(x-4)^2=64','配成完全平方'],['x-4=±8','開平方根'],['x=12 或 x=-4','求出 x']],trap:['x^2-8x+8^2=48+8^2','應加 (8÷2)² = 4²，不是 8²']}
+ ]}
+];
+
+/* ---------- 數學式渲染 ---------- */
+const esc=c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]||c);
+function grp(s,i){let d=0,j=i;for(;j<s.length;j++){if(s[j]=='{')d++;else if(s[j]=='}'&&--d==0)break}return[s.slice(i+1,j),j+1]}
+function R(s){let o='',i=0;while(i<s.length){
+  if(s.startsWith('\\frac',i)){const[a,j]=grp(s,i+5),[b,k]=grp(s,j);o+=`<span class="fr"><span>${R(a)}</span><span>${R(b)}</span></span>`;i=k}
+  else if(s.startsWith('\\sqrt',i)){const[a,j]=grp(s,i+5);o+=`<span class="sq">√<span class="rad">${R(a)}</span></span>`;i=j}
+  else if(s[i]=='^'){if(s[i+1]=='{'){const[a,j]=grp(s,i+1);o+=`<sup>${R(a)}</sup>`;i=j}else{o+=`<sup>${esc(s[i+1])}</sup>`;i+=2}}
+  else if(s[i]=='-'){o+=(i==0||'(=±{ '.includes(s[i-1]))?'−':' − ';i++}
+  else if(s[i]=='+'){o+=' + ';i++}
+  else if(s[i]=='='){o+=' = ';i++}
+  else if(s[i]=='x'){o+='<i>x</i>';i++}
+  else{o+=esc(s[i]);i++}}
+ return o}
+const M=s=>`<span class="m">${R(s)}</span>`;
+
+/* ---------- 音效 ---------- */
+let ac;
+function tone(f,d=.12,t='sine',v=.15,delay=0){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+delay;o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+d)}catch(e){}}
+const sfx={tap:()=>tone(660,.07,'triangle',.12),back:()=>tone(330,.08,'triangle',.1),ok:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.18,'sine',.15,i*.09)),bad:()=>{tone(200,.2,'sawtooth',.08);tone(150,.25,'sawtooth',.08,.12)}};
+
+/* ---------- 狀態 ---------- */
+const $=id=>document.getElementById(id);
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let S=null; // {lv,order,idx,score,pts,placed,pool,done,tries}
+const PKEY='completeSquarePlayer',SKEY='quiz_scores_complete-square-sort';
+const pad=v=>String(parseInt(v||0,10)||0).padStart(2,'0');
+const escT=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let me=Object.assign({cls:'',seat:'',name:''},store.get(PKEY)||{});
+const bestKey=()=>'completeSquareBest_'+me.cls+'_'+pad(me.seat);
+const MAXT=LV.reduce((a,l)=>a+l.probs.length*100,0);
+function saveRecord(lv,score){
+  const best=store.get(bestKey())||{};const vals=Object.values(best);
+  const rec={id:(window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now()),cls:me.cls||'未填',seat:me.cls?pad(me.seat):'00',name:me.name,
+    stage:lv,stageName:LV[lv].name,score,total:vals.reduce((a,b)=>a+b,0),cleared:vals.length,date:new Date().toLocaleDateString('zh-TW'),playedAt:new Date().toISOString()};
+  const all=store.get(SKEY)||[];all.push(rec);store.set(SKEY,all);
+  try{window._fbSave&&window._fbSave(rec).catch(()=>{})}catch(e){}
+}
+let boardRows=[];
+async function loadBoard(){
+  let rows=null,from='雲端排行榜';
+  for(let k=0;k<20&&!window._fbLoad;k++)await new Promise(r=>setTimeout(r,150));
+  if(window._fbLoad){try{rows=await Promise.race([window._fbLoad(),new Promise((_,j)=>setTimeout(j,5000))])}catch(e){}}
+  if(!rows){rows=store.get(SKEY)||[];from='暫時連不上雲端，先顯示這台裝置的紀錄'}
+  const m=new Map();
+  rows.forEach(r=>{const k=(r.cls||'未填')+'|'+(r.seat||'00'),o=m.get(k);if(!o||(r.total||0)>o.total)m.set(k,{cls:r.cls||'未填',seat:r.seat||'00',name:r.name||'',total:r.total||0,cleared:r.cleared||0})});
+  boardRows=[...m.values()].sort((a,b)=>b.total-a.total||b.cleared-a.cleared);return from;
+}
+const rowHTML=(r,i)=>{const mine=r.cls===me.cls&&r.seat===pad(me.seat);return `<li class="${mine?'me':''}"><span class="rk">${i+1}</span><span class="nm">${escT(r.cls)} 班 ${escT(r.seat)} 號 ${escT(r.name)}${mine?'（你）':''}</span><span class="sc">${Number(r.total)||0} 分<small>完成 ${Number(r.cleared)||0} / ${LV.length} 關</small></span></li>`};
+const EMPTY='<li><span></span><span class="nm">目前還沒有紀錄，搶第一吧！</span><span></span></li>';
+async function preview(){await loadBoard();$('plist').innerHTML=boardRows.length?boardRows.slice(0,5).map(rowHTML).join(''):EMPTY}
+async function openBoard(){
+  $('boardDlg').hidden=false;$('bsrc').textContent='載入中…';$('blist').innerHTML='';
+  const from=await loadBoard();
+  const classes=[...new Set(boardRows.map(r=>r.cls))].sort(),keep=$('bcls').value;
+  $('bcls').innerHTML=['<option value="">全部班級</option>',...classes.map(c=>`<option value="${escT(c)}">${escT(c)} 班</option>`)].join('');
+  $('bcls').value=classes.includes(keep)?keep:(classes.includes(me.cls)?me.cls:'');
+  $('bsrc').textContent=`${from}・三關最佳分數加總排名（滿分 ${MAXT} 分）`;drawBoard();
+}
+function drawBoard(){const c=$('bcls').value,list=boardRows.filter(r=>!c||r.cls===c).slice(0,50);$('blist').innerHTML=list.length?list.map(rowHTML).join(''):EMPTY}
+const showWho=()=>{$('whoTxt').textContent=me.cls?`${me.cls} 班 ${pad(me.seat)} 號${me.name?'　'+me.name:''}`:'尚未填寫班級座號'};
+const openWho=()=>{$('pcls').value=me.cls;$('pseat').value=me.seat;$('pname').value=me.name;$('werr').textContent='';$('whoDlg').hidden=false;setTimeout(()=>$('pcls').focus(),50)};
+
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id==id))}
+
+function renderLevels(){
+  const best=store.get(bestKey())||{};
+  $('lv').innerHTML=LV.map((l,i)=>`<button data-l="${i}"><b>${l.name.split('　')[0]}</b>${l.name.split('　')[1]}<small>${l.desc}・${l.probs.length} 題</small><div class="best">${best[i]!=null?'最佳成績：'+best[i]+' / '+l.probs.length*100:'尚未挑戰'}</div></button>`).join('');
+}
+
+function startLevel(l){
+  if(!me.cls){openWho();return}
+  S={lv:l,order:shuf(LV[l].probs.map((_,i)=>i)),idx:0,score:0};
+  loadProb();show('s-game');
+}
+function cur(){return LV[S.lv].probs[S.order[S.idx]]}
+function loadProb(){
+  const p=cur();
+  const ids=p.s.map((_,i)=>i);if(p.trap)ids.push('T');
+  S.pool=shuf(ids);S.placed=[];S.pts=100;S.done=false;S.marks=null;
+  $('g-msg').textContent='';$('g-msg').className='msg';
+  render();
+}
+function cardHTML(id){const p=cur();return M(id==='T'?p.trap[0]:p.s[id][0])}
+
+function render(){
+  const p=cur(),L=LV[S.lv],n=p.s.length;
+  $('g-lv').textContent=L.name;
+  $('g-n').textContent=`第 ${S.idx+1} / ${L.probs.length} 題`;
+  $('g-sc').textContent=S.score;
+  $('g-pg').style.width=(S.idx/L.probs.length*100)+'%';
+  $('g-q').innerHTML=M(p.eq);
+  $('g-plab').textContent=(p.trap?'步驟卡（其中一張是陷阱卡，不要用！）':'步驟卡')+'：拖進左邊的位置，或點一下依序放入';
+  let h=`<li class="first"><span class="n">0</span>${M(p.eq)}<span class="why">原式</span></li>`;
+  for(let i=0;i<n;i++){
+    const id=S.placed[i];
+    if(id===undefined){h+=`<li class="slot"><span class="n">${i+1}</span></li>`;continue}
+    const mk=S.marks?S.marks[i]:'';
+    const why=S.done?`<span class="why">${R(p.s[id][1])}</span>`:'';
+    h+=`<li class="fill ${mk}" data-i="${i}" tabindex="0" role="button" aria-label="第 ${i+1} 步，方向鍵上下移動，Enter 退回"><span class="n">${i+1}</span>${cardHTML(id)}${why}</li>`;
+  }
+  $('g-ans').innerHTML=h;
+  $('g-pool').innerHTML=S.done?'':S.pool.map(id=>`<button class="card" data-c="${id}">${cardHTML(id)}</button>`).join('');
+  $('g-chk').hidden=$('g-hint').hidden=$('g-clr').hidden=S.done;
+  $('g-next').hidden=!S.done;
+  $('g-next').textContent=S.idx+1<L.probs.length?'下一題 →':'看成績 →';
+}
+
+function place(id){
+  if(S.done)return;
+  const n=cur().s.length;
+  if(S.placed.length>=n){msg('步驟格已經滿了，點上面的卡片可以退回。','bad');sfx.bad();return}
+  id=id==='T'?'T':+id;
+  S.pool=S.pool.filter(x=>x!==id);S.placed.push(id);S.marks=null;sfx.tap();render();
+}
+function unplace(i){
+  if(S.done)return;
+  const id=S.placed[i];S.placed.splice(i,1);S.pool.push(id);S.marks=null;sfx.back();msg('','');render();
+}
+function msg(t,c){$('g-msg').innerHTML=t;$('g-msg').className='msg '+(c||'')}
+
+function check(){
+  const p=cur(),n=p.s.length;
+  if(S.placed.length<n){msg(`還有 ${n-S.placed.length} 個步驟沒排上去喔！`,'bad');sfx.bad();return}
+  S.marks=S.placed.map((id,i)=>id===i?'good':'wrong');
+  if(S.marks.every(m=>m=='good')){
+    S.done=true;S.score+=S.pts;sfx.ok();
+    const f=document.createElement('div');f.className='float';f.textContent='+'+S.pts;document.body.appendChild(f);setTimeout(()=>f.remove(),1000);
+    msg(`答對了！本題得 ${S.pts} 分。右邊黃字是每一步的理由，看一遍再往下。`,'ok');
+  }else{
+    S.pts=Math.max(20,S.pts-25);sfx.bad();
+    const ti=S.placed.indexOf('T');
+    if(ti>=0)msg(`第 ${ti+1} 步是陷阱卡！${p.trap[1]}`,'bad');
+    else msg(`紅框的位置不對，點它退回再試試。（本題剩 ${S.pts} 分）`,'bad');
+  }
+  render();
+}
+function hint(){
+  const p=cur();let k=0;while(k<S.placed.length&&S.placed[k]===k)k++;
+  if(k>=p.s.length)return;
+  S.placed.splice(k).forEach(id=>S.pool.push(id));
+  S.pool=S.pool.filter(x=>x!==k);S.placed.push(k);S.marks=null;
+  S.pts=Math.max(20,S.pts-20);sfx.tap();
+  msg(`提示：第 ${k+1} 步是「${R(p.s[k][1])}」。（本題剩 ${S.pts} 分）`,'');render();
+}
+function next(){
+  S.idx++;
+  if(S.idx<LV[S.lv].probs.length){loadProb();return}
+  const max=LV[S.lv].probs.length*100,r=S.score/max,st=r>=.9?3:r>=.7?2:r>=.4?1:0;
+  const best=store.get(bestKey())||{};const nb=best[S.lv]==null||S.score>best[S.lv];
+  if(nb){best[S.lv]=S.score;store.set(bestKey(),best)}
+  saveRecord(S.lv,S.score);
+  $('e-t').textContent=st==3?'配方高手！':st==2?'做得很好！':'再練習一下！';
+  $('e-st').innerHTML=[0,1,2].map(i=>`<span class="${i<st?'':'off'}">★</span>`).join('');
+  $('e-sc').textContent=S.score+' / '+max;
+  $('e-d').textContent=(nb?'新紀錄！':'')+LV[S.lv].name;
+  sfx.ok();show('s-end');
+}
+
+/* ---------- 事件 ---------- */
+$('lv').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b)startLevel(+b.dataset.l)});
+// 鍵盤：Enter 放入／退回，↑↓ 調整順序（滑鼠與觸控由下方拖拉模組處理）
+$('g-pool').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b&&e.detail===0)place(b.dataset.c)});
+$('g-ans').addEventListener('keydown',e=>{const li=e.target.closest('[data-i]');if(!li||S.done)return;const i=+li.dataset.i;
+  if(e.key=='Enter'||e.key==' '){e.preventDefault();unplace(i)}
+  else if(e.key=='ArrowUp'||e.key=='ArrowDown'){e.preventDefault();const j=i+(e.key=='ArrowUp'?-1:1);if(j<0||j>=S.placed.length)return;
+    [S.placed[i],S.placed[j]]=[S.placed[j],S.placed[i]];S.marks=null;sfx.tap();render();$('g-ans').querySelector(`[data-i="${j}"]`)?.focus()}});
+
+/* ---------- 拖拉模組（Pointer Events：按住即拖，上下即時重排） ---------- */
+let D=null;
+const ans=$('g-ans'),poolEl=$('g-pool');
+const fills=()=>[...ans.querySelectorAll('li.fill')];
+function renumber(){let k=0;[...ans.children].slice(1).forEach(li=>{if(li.style.display=='none')return;k++;const n=li.querySelector('.n');if(n)n.textContent=k})}
+function flip(mut){const els=fills(),r=new Map(els.map(x=>[x,x.getBoundingClientRect().top]));mut();
+  fills().forEach(x=>{if(!r.has(x)||x===D?.ph)return;const dy=r.get(x)-x.getBoundingClientRect().top;if(dy){x.style.transition='none';x.style.transform=`translateY(${dy}px)`;requestAnimationFrame(()=>{x.style.transition='transform .18s';x.style.transform=''})}})}
+function onDown(e){
+  if(S?.done||e.button>0)return;
+  const el=e.target.closest('#g-pool .card,#g-ans li.fill');if(!el)return;
+  const src=el.matches('.card')?'pool':'ans';
+  D={el,src,id:src=='pool'?(el.dataset.c==='T'?'T':+el.dataset.c):S.placed[+el.dataset.i],from:src=='ans'?+el.dataset.i:-1,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,started:false,pid:e.pointerId};
+  try{el.setPointerCapture(e.pointerId)}catch(_){}
+}
+function begin(){
+  const r=D.el.getBoundingClientRect();D.ox=D.x0-r.left;D.oy=D.y0-r.top;
+  const g=D.el.cloneNode(true);g.classList.add('_dg');g.classList.remove('ph','good','wrong','pop');g.removeAttribute('data-i');g.removeAttribute('data-c');
+  g.style.width=r.width+'px';document.body.appendChild(g);D.g=g;
+  if(D.src=='ans'){D.ph=D.el;D.el.classList.add('ph')}else{D.el.style.opacity='.3';D.ph=null}
+  document.body.classList.add('dragging');D.started=true;sfx.tap();msg('','');
+  if(S.marks){S.marks=null;ans.querySelectorAll('.good,.wrong').forEach(x=>x.classList.remove('good','wrong'))}
+  loop();
+}
+function place2(){
+  const lr=ans.getBoundingClientRect(),pad=36;
+  const over=D.x>lr.left-pad&&D.x<lr.right+pad&&D.y>lr.top-pad&&D.y<lr.bottom+pad;
+  if(over&&D.src=='pool'&&!D.ph){
+    if(S.placed.length>=cur().s.length)return;
+    const li=document.createElement('li');li.className='fill ph';li.innerHTML=`<span class="n"></span>${cardHTML(D.id)}`;
+    const slot=[...ans.querySelectorAll('li.slot')].filter(x=>x.style.display!='none').pop();if(slot)slot.style.display='none';
+    D.ph=li;D.hid=slot;ans.insertBefore(li,ans.querySelector('li.slot')||null);
+  }
+  if(!over&&D.src=='pool'&&D.ph){D.ph.remove();D.ph=null;if(D.hid)D.hid.style.display='';D.hid=null;renumber();return}
+  if(D.ph){
+    D.ph.classList.toggle('out',!over);poolEl.classList.toggle('drop',!over&&D.src=='ans');
+    if(over){const others=fills().filter(x=>x!==D.ph);const before=others.find(x=>{const r=x.getBoundingClientRect();return D.y<r.top+r.height/2});
+      const ref=before||ans.querySelector('li.slot')||null;
+      if(D.ph.nextElementSibling!==ref&&ref!==D.ph)flip(()=>ans.insertBefore(D.ph,ref))}
+    renumber();
+  }
+}
+function loop(){if(!D?.started)return;const m=60,h=innerHeight;
+  if(D.y<m)scrollBy(0,-Math.ceil((m-D.y)/4));else if(D.y>h-m)scrollBy(0,Math.ceil((D.y-h+m)/4));
+  if(D.y<m||D.y>h-m)place2();requestAnimationFrame(loop)}
+function onMove(e){if(!D||e.pointerId!==D.pid)return;D.x=e.clientX;D.y=e.clientY;
+  if(!D.started){if(Math.hypot(D.x-D.x0,D.y-D.y0)<6)return;begin()}
+  e.preventDefault();D.g.style.left=(D.x-D.ox)+'px';D.g.style.top=(D.y-D.oy)+'px';place2()}
+function onUp(e){if(!D||e.pointerId!==D.pid)return;const d=D;D=null;
+  if(!d.started){if(e.type=='pointerup'){d.src=='pool'?place(d.id):unplace(d.from)}return}
+  d.g.remove();document.body.classList.remove('dragging');poolEl.classList.remove('drop');
+  const cancel=e.type=='pointercancel';
+  if(d.ph&&!d.ph.classList.contains('out')&&!cancel){
+    const idx=fills().indexOf(d.ph);
+    if(d.src=='ans'){const a=S.placed.slice();a.splice(d.from,1);a.splice(idx,0,d.id);S.placed=a}
+    else{S.pool=S.pool.filter(x=>x!==d.id);S.placed.splice(idx,0,d.id)}
+    S.marks=null;sfx.tap();render();
+    const li=ans.querySelector(`[data-i="${idx}"]`);if(li){li.classList.add('pop');}
+  }else if(d.src=='ans'&&d.ph&&!cancel){unplace(d.from)}
+  else render();
+}
+document.addEventListener('pointerdown',onDown);
+addEventListener('pointermove',onMove,{passive:false});
+addEventListener('pointerup',onUp);addEventListener('pointercancel',onUp);
+document.addEventListener('dragstart',e=>{if(e.target.closest?.('.card,li.fill'))e.preventDefault()});
+$('g-chk').onclick=check;$('g-hint').onclick=hint;
+$('g-clr').onclick=()=>{S.pool.push(...S.placed);S.placed=[];S.marks=null;msg('','');sfx.back();render()};
+$('g-next').onclick=next;
+const home=()=>{S=null;renderLevels();show('s-start');preview()};
+$('editWho').onclick=openWho;$('openBoard').onclick=openBoard;$('e-board').onclick=openBoard;
+$('closeBoard').onclick=()=>{$('boardDlg').hidden=true};
+$('boardDlg').addEventListener('click',e=>{if(e.target===$('boardDlg'))$('boardDlg').hidden=true});
+$('bcls').addEventListener('change',drawBoard);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('boardDlg').hidden=true});
+$('whoForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const cls=$('pcls').value.trim(),seat=parseInt($('pseat').value,10),name=$('pname').value.trim();
+  if(!cls){$('werr').textContent='請填寫班級。';$('pcls').focus();return}
+  if(!(seat>=1&&seat<=60)){$('werr').textContent='請填寫 1 到 60 的座號。';$('pseat').focus();return}
+  me={cls,seat:String(seat),name};store.set(PKEY,me);
+  $('whoDlg').hidden=true;showWho();renderLevels();preview();
+});
+$('g-home').onclick=home;$('e-home').onclick=home;
+$('e-again').onclick=()=>startLevel(S.lv);
+
+/* ---------- 啟動（重新載入時保留進度） ---------- */
+window.claude?.hot?.snapshot?.(()=>({S}));
+function boot(d){showWho();preview();if(!me.cls)openWho();renderLevels();if(d&&d.S&&d.S.pool){S=d.S;render();show(S.done&&S.idx>=LV[S.lv].probs.length?'s-start':'s-game')}}
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
