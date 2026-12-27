@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>列式工坊：一元二次方程式應用</title>
+<meta name="claude:search" content="國中數學 4-3 一元二次方程式應用問題的列式練習遊戲。每題分四步：點出表示未知量與數量關係的關鍵句、拖拉算式卡填好未知數表格、選出正確方程式、判斷每個根合不合題意。黑板粉筆風格，分數字、面積、寬度、買賣四關與計時大亂鬥，附班級排行榜。">
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.7.1/firebase-app.js';
+import {getFirestore,collection,addDoc,query,orderBy,limit,getDocs,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.7.1/firebase-firestore.js';
+const app=initializeApp({apiKey:"AIzaSyCHYtmrbMTxQhsSm9qjspiz-OVs2Jwv9jA",authDomain:"my-teaching-tools-ae1ac.firebaseapp.com",projectId:"my-teaching-tools-ae1ac",storageBucket:"my-teaching-tools-ae1ac.firebasestorage.app",messagingSenderId:"817693080761",appId:"1:817693080761:web:27f1226f1f024713fc6f68"});
+const db=getFirestore(app),COL='equation-workshop_scores';
+window._fbSave=e=>addDoc(collection(db,COL),{...e,timestamp:serverTimestamp()});
+window._fbLoad=async()=>(await getDocs(query(collection(db,COL),orderBy('total','desc'),limit(400)))).docs.map(d=>d.data());
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--board:#1e3a32;--board2:#17302a;--chalk:#f4f1e6;--dim:#b9c7bd;--yel:#ffd84d;--pink:#ff8fa3;--blue:#8fd3ff;--ok:#7ee08a;--bad:#ff6b6b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#7a4e2a;color:var(--chalk);font:17px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3,.chalk{font-family:"Klee One","Noto Sans TC",serif}
+button,select{font:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.frame{max-width:1040px;margin:0 auto;padding:14px}
+.board{background:radial-gradient(ellipse at 30% 20%,#2a4d43 0,var(--board) 45%,var(--board2) 100%);border:14px solid #5b3a1f;border-radius:10px;box-shadow:inset 0 0 60px #0008,0 10px 30px #0006;padding:clamp(16px,3vw,32px);min-height:calc(100vh - 28px)}
+.screen{display:none}.screen.on{display:block;animation:fade .35s}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}}
+.m{white-space:nowrap;font-family:"Times New Roman",serif;font-size:1.12em}
+.m i{font-style:italic}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .12em;font-size:.82em}
+.fr>span:first-child{border-bottom:1.5px solid currentColor;padding:0 .2em}
+.rad{border-top:1.5px solid currentColor;padding:0 .1em;margin-left:.05em}
+sup{font-size:.65em}
+.btn{border:none;border-radius:10px;padding:10px 20px;min-height:46px;font-weight:700}
+.btn.go{background:var(--yel);color:#2a2200}
+.btn.alt{background:#ffffff14;color:var(--chalk);border:1.5px solid #ffffff40}
+.lnk{background:none;border:0;color:var(--yel);text-decoration:underline;padding:8px 2px;min-height:40px;font-size:15px;display:inline-flex;align-items:center}
+.bl{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.bl li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px;border:1px solid #ffffff30;border-radius:10px;background:#0002}
+.bl li.me{border-color:var(--yel)}
+.bl .rk{font-weight:700;text-align:center;color:var(--yel)}.bl .nm{overflow-wrap:anywhere}.bl .sc{text-align:right;white-space:nowrap}
+.bl small{color:var(--dim);display:block;font-size:12px}
+</style>
+
+<div class="frame"><div class="board">
+
+<!-- 開始畫面 -->
+<style>
+.who{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-bottom:14px;font-size:15px}
+.who b{color:var(--blue);font-weight:500}
+.start h1{font-size:clamp(32px,6vw,52px);line-height:1.1;margin:.15em 0 .1em}
+.start .sub{color:var(--dim);margin:0 0 1em}
+.four{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;margin:0 0 22px}
+.four div{border:2px dashed #ffffff35;border-radius:10px;padding:10px 14px;font-size:14px;color:var(--dim)}
+.four b{display:block;font-family:"Klee One",serif;color:var(--chalk);font-size:18px}
+.four .n{color:var(--yel)}
+.lv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+.lv button{background:#ffffff0d;border:2px solid #ffffff40;border-radius:12px;color:var(--chalk);text-align:left;padding:14px 16px;transition:.2s}
+.lv button:hover{background:#ffffff1c;border-color:var(--yel);transform:translateY(-2px)}
+.lv b{display:block;font-family:"Klee One",serif;font-size:22px;color:var(--yel)}
+.lv small{color:var(--dim);display:block;font-size:13px;margin-top:4px}
+.lv .best{color:var(--blue);font-size:13px;margin-top:6px}
+.lv button.mix{grid-column:1/-1;border-color:var(--pink);background:#ff8fa314}.lv button.mix b{color:var(--pink)}
+.prev{margin-top:22px}.prev h3{font-size:20px;margin:0 0 8px;color:var(--yel)}
+.src{color:var(--dim);font-size:13px;margin-top:18px}
+</style>
+<section class="screen start on" id="s-start">
+  <div class="who"><b id="whoTxt">尚未填寫班級座號</b><button class="lnk" id="editWho" type="button">修改</button><button class="lnk" id="openBoard" type="button">全班排行榜</button><a class="lnk" href="https://mathhowhowwan.github.io/mathgame/">回遊戲主頁</a></div>
+  <p class="chalk" style="color:var(--yel);margin:0">第 4 章　4-3　一元二次方程式的應用</p>
+  <h1>列式工坊</h1>
+  <p class="sub">照課本解應用題的步驟，一步一步把題目翻譯成方程式：先讀題找出關鍵句，再設未知數、列方程式，最後解方程式並選擇適合答案。</p>
+  <div class="four">
+    <div><span class="n">①</span><b>讀題找關鍵句</b>哪一句能用 x 表示問題中的未知量？哪一句是數量關係？</div>
+    <div><span class="n">②</span><b>設未知數</b>用未知數 x 表示問題中的未知量</div>
+    <div><span class="n">③</span><b>列方程式</b>根據問題中的數量關係列出 x 的一元二次方程式</div>
+    <div><span class="n">④</span><b>解方程式・選擇適合答案</b>判斷答案是否符合條件</div>
+  </div>
+  <div class="lv" id="lv"></div>
+  <div class="prev"><h3>總分排行榜前五名</h3><ol class="bl" id="plist"><li><span></span><span class="nm">載入中…</span><span></span></li></ol></div>
+  <p class="src">題目改編自課本 4-3 例題 1～4、隨堂練習、重點整理、自我評量與「健康密碼」。每關最佳分數加總記錄到全班排行榜。</p>
+</section>
+
+<!-- 遊戲畫面 -->
+<style>
+.top{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.top .t{font-family:"Klee One",serif;font-size:20px;color:var(--yel)}
+.pill{background:#0003;border-radius:99px;padding:4px 14px;font-size:15px}
+.pill.tm{color:var(--pink);font-variant-numeric:tabular-nums}
+.home{background:none;border:1.5px solid #ffffff50;color:var(--dim);border-radius:8px;padding:6px 12px;min-height:40px}
+.prog{height:6px;background:#0004;border-radius:6px;overflow:hidden;margin-bottom:14px}
+.prog i{display:block;height:100%;background:var(--yel);transition:width .4s}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.steps span{border:1.5px solid #ffffff35;border-radius:99px;padding:3px 12px;font-size:14px;color:var(--dim)}
+.steps span.on{background:var(--yel);color:#2a2200;border-color:var(--yel);font-weight:700}
+.steps span.ok{border-color:var(--ok);color:var(--ok)}
+.prob{background:#0002;border:2px solid #ffffff30;border-radius:12px;padding:14px 16px;font-size:clamp(17px,2.4vw,20px);line-height:2}
+.prob .tt{font-family:"Klee One",serif;color:var(--yel);font-size:15px;display:block;line-height:1.4;margin-bottom:4px}
+.ck{border-radius:6px;padding:3px 2px;transition:background .15s;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.ck.tap{cursor:pointer;border-bottom:2px dotted #ffffff60}
+.ck.tap:hover{background:#ffffff14}
+.ck.sel{background:#ffffff30;outline:2px dashed var(--chalk)}
+.ck.a{background:#8fd3ff30;border-bottom:3px solid var(--blue)}
+.ck.b{background:#ffd84d30;border-bottom:3px solid var(--yel)}
+.ask{margin:14px 0 8px;font-size:17px}
+.ask b{color:var(--yel)}
+.ask .ka{color:var(--blue)}
+.setline{font-size:18px;margin:4px 0 10px}
+.tb{display:grid;gap:8px;max-width:560px}
+.tb .r{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:10px;align-items:center}
+.tb .lb{color:var(--dim);font-size:15px;text-align:right}
+.slot{min-height:52px;border:2px dashed #ffffff45;border-radius:10px;display:flex;align-items:center;padding:4px 8px;transition:.15s}
+.slot.fixed{border-style:solid;border-color:var(--blue);background:#8fd3ff14}
+.slot.hov,.slot.can{border-color:var(--yel);background:#ffd84d14}
+.slot.bad{border-color:var(--bad);background:#ff6b6b20;animation:shake .4s}
+.slot.good{border-color:var(--ok);background:#7ee08a18}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.pool{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;min-height:60px;padding:6px;border-radius:10px}
+.pool.hov{outline:2px dashed var(--yel)}
+.chip{background:var(--chalk);color:#1d2b26;border:none;border-radius:10px;padding:8px 14px;min-height:46px;box-shadow:0 3px 0 #b5ad94,0 6px 12px #0004;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;transition:transform .15s}
+.chip:hover{transform:translateY(-2px)}
+.chip.pick{outline:3px solid var(--yel);transform:translateY(-3px)}
+.chip.dim{opacity:.3}
+.chip._dg{position:fixed;z-index:60;pointer-events:none;margin:0;transform:scale(1.06) rotate(-2deg);box-shadow:0 14px 30px #0008;transition:none}
+.slot .chip{box-shadow:0 2px 0 #b5ad94}
+body.dragging,body.dragging *{cursor:grabbing!important}
+.opts{display:grid;gap:10px;max-width:620px}
+.opt{text-align:left;background:#ffffff10;border:2px solid #ffffff40;color:var(--chalk);border-radius:10px;padding:10px 16px;min-height:52px}
+.opt:hover{border-color:var(--yel)}
+.opt.bad{border-color:var(--bad);background:#ff6b6b20;opacity:.6}
+.opt.good{border-color:var(--ok);background:#7ee08a20}
+.work{font-size:18px;margin:4px 0 12px}
+.roots{display:grid;gap:10px;max-width:620px}
+.root{display:grid;grid-template-columns:minmax(0,8em) minmax(0,1fr);gap:10px;align-items:center;border:2px solid #ffffff30;border-radius:10px;padding:8px 12px}
+.root.bad{border-color:var(--bad);background:#ff6b6b18}.root.good{border-color:var(--ok);background:#7ee08a14}
+.root select{font-size:16px;min-height:44px;border-radius:8px;border:1.5px solid #ffffff50;background:#0003;color:var(--chalk);padding:6px 8px}
+.root select option{color:#111}
+.ansbox{margin-top:14px;border-left:4px solid var(--ok);padding:8px 14px;background:#7ee08a14;border-radius:0 10px 10px 0}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.msg{margin-top:12px;min-height:28px;font-size:16px}
+.msg.ok{color:var(--ok)}.msg.bad{color:var(--pink)}
+.homel{display:inline-block;margin-top:14px;color:var(--dim);font-size:14px}
+.float{position:fixed;left:50%;top:40%;font:700 44px "Klee One",serif;color:var(--yel);pointer-events:none;animation:up 1s forwards;transform:translateX(-50%);z-index:70}
+@keyframes up{to{opacity:0;top:28%}}
+</style>
+<section class="screen" id="s-game">
+  <div class="top">
+    <span class="t" id="g-lv"></span>
+    <span class="pill" id="g-n"></span>
+    <span class="pill">得分 <b id="g-sc">0</b></span>
+    <span class="pill tm" id="g-tm" hidden>⏱ 0:00</span>
+    <button class="home" id="g-home" type="button">回首頁</button>
+  </div>
+  <div class="prog"><i id="g-pg"></i></div>
+  <div class="steps" id="g-steps"></div>
+  <div class="prob" id="g-prob"></div>
+  <div id="g-panel"></div>
+  <div class="ctl">
+    <button class="btn go" id="g-chk" type="button">檢查</button>
+    <button class="btn go" id="g-next" type="button" hidden>下一題 →</button>
+  </div>
+  <div class="msg" id="g-msg"></div>
+  <a class="homel" href="https://mathhowhowwan.github.io/mathgame/">← 回遊戲主頁</a>
+</section>
+
+<!-- 結束畫面 -->
+<style>
+.end{text-align:center;padding-top:4vh}
+.end h2{font-size:clamp(32px,6vw,48px);margin:.2em 0}
+.stars{font-size:56px;letter-spacing:8px;color:var(--yel)}.stars .off{color:#ffffff30}
+.big{font:700 60px "Klee One",serif;margin:.1em 0}
+.end p{color:var(--dim)}.end .ctl{justify-content:center}
+</style>
+<section class="screen end" id="s-end">
+  <h2 id="e-t">完成！</h2>
+  <div class="stars" id="e-st"></div>
+  <div class="big" id="e-sc"></div>
+  <p id="e-d"></p>
+  <div class="ctl">
+    <button class="btn go" id="e-again" type="button">再玩一次</button>
+    <button class="btn alt" id="e-home" type="button">選其他關卡</button>
+    <button class="btn alt" id="e-board" type="button">全班排行榜</button>
+  </div>
+  <a class="homel" href="https://mathhowhowwan.github.io/mathgame/">← 回遊戲主頁</a>
+</section>
+
+</div></div>
+
+<style>
+.mask{position:fixed;inset:0;background:#000a;display:grid;place-items:center;padding:16px;z-index:80}
+.mask[hidden]{display:none}
+.dlg{background:var(--board);border:8px solid #5b3a1f;border-radius:12px;padding:22px;width:min(420px,100%);max-height:90vh;overflow:auto;display:grid;gap:12px}
+.dlg.wide{width:min(580px,100%)}
+.dlg h2{margin:0;font-size:24px;color:var(--yel)}.dlg .sub{margin:0;color:var(--dim);font-size:14px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fld{display:grid;gap:4px;font-size:14px;color:var(--dim)}
+.fld input,.dlg select{font:inherit;font-size:16px;padding:10px;border-radius:8px;border:1.5px solid #ffffff50;background:#0003;color:var(--chalk);min-height:44px}
+.dlg select option{color:#111}
+.err{color:var(--pink);margin:0;min-height:1.2em;font-size:14px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs button{background:#0002;border:1.5px solid #ffffff40;color:var(--chalk);border-radius:99px;padding:6px 14px;min-height:40px;font-size:14px}
+.tabs button[aria-pressed=true]{background:var(--yel);color:#2a2200;border-color:var(--yel);font-weight:700}
+</style>
+<div class="mask" id="whoDlg" hidden>
+  <form class="dlg" id="whoForm" novalidate>
+    <h2>開始練習前，先填班級座號</h2>
+    <p class="sub">每關成績會顯示在全班排行榜上。</p>
+    <div class="row2">
+      <label class="fld">班級<input id="pcls" maxlength="8" autocomplete="off" placeholder="例如：801"></label>
+      <label class="fld">座號<input id="pseat" type="number" inputmode="numeric" min="1" max="60" placeholder="例如：5"></label>
+    </div>
+    <label class="fld">姓名（選填）<input id="pname" maxlength="10" autocomplete="off" placeholder="可以不填"></label>
+    <p class="err" id="werr"></p>
+    <button class="btn go" type="submit">開始</button>
+  </form>
+</div>
+<div class="mask" id="boardDlg" hidden>
+  <div class="dlg wide" role="dialog" aria-labelledby="bt">
+    <h2 id="bt">全班排行榜</h2>
+    <p class="sub" id="bsrc">載入中…</p>
+    <div class="tabs" id="btabs"></div>
+    <select id="bcls" aria-label="篩選班級"></select>
+    <ol class="bl" id="blist"></ol>
+    <button class="btn alt" id="closeBoard" type="button">關閉</button>
+  </div>
+</div>
+
+<script>
+{
+/* ---------- 題庫（課本 4-3）----------
+ c: 題目切成句子　A: 用 x 表示未知量的句子　B: 數量關係的句子
+ set: 設未知數　rows: [表格名稱, 用 x 表示]　dis: 干擾卡
+ eq: 方程式選項（第一個是正確的）　w: 解方程式過程
+ r: [根, 可接受的理由編號]　ns: 無解時的選項（第一個正確）　ans: 答案 */
+const RS=['符合題意','不合：要是正整數','不合：要是正數','不合：超過實際的長度','不合：超過題目的限制'];
+const LV=[
+ {name:'第一關　數字關係',desc:'例題 1、隨堂練習、重點整理、健康密碼',probs:[
+  {t:'編班問題',c:['七年級新生有 225 位學生，','在每班人數一樣的情況下編班，','發現每班的人數恰好是班級數的 3 倍少 2 人，','則每班人數為多少人？'],A:[2],B:[0],
+   set:'設有 x 班',rows:[['每班人數','3x-2'],['學生總數','x(3x-2)']],dis:['3(x-2)','2x-3','x+(3x-2)'],
+   eq:['x(3x-2)=225','x+(3x-2)=225','3x(x-2)=225','(3x-2)^2=225'],w:'3x^2-2x-225=0，(3x+25)(x-9)=0',
+   r:[['9',[0]],['-\\frac{25}{3}',[1,2]]],ans:'有 9 班，每班 3×9－2＝25 人。'},
+  {t:'兩數乘積',c:['甲、乙兩數皆為整數，','且乙數為甲數的 2 倍多 3，','若甲、乙兩數的乘積為 44，','求甲、乙兩數。'],A:[1],B:[2],
+   set:'設甲數為 x',rows:[['乙數','2x+3'],['甲乙乘積','x(2x+3)']],dis:['2(x+3)','3x+2','x+(2x+3)'],
+   eq:['x(2x+3)=44','x+(2x+3)=44','2x(x+3)=44','x(3x+2)=44'],w:'2x^2+3x-44=0，(x-4)(2x+11)=0',
+   r:[['4',[0]],['-\\frac{11}{2}',[1]]],ans:'甲數為 4，乙數為 2×4＋3＝11。'},
+  {t:'連續正整數',c:['有兩個連續的正整數，','它們的乘積為 240，','試求這兩個數。'],A:[0],B:[1],
+   set:'設較小的數為 x',rows:[['較大的數','x+1'],['兩數乘積','x(x+1)']],dis:['x+2','2x','x+(x+1)'],
+   eq:['x(x+1)=240','x+(x+1)=240','x(x+2)=240','x^2+1=240'],w:'x^2+x-240=0，(x-15)(x+16)=0',
+   r:[['15',[0]],['-16',[1,2]]],ans:'兩數為 15 和 16。'},
+  {t:'珍珠奶茶',c:['好喝茶鋪專賣珍珠奶茶，','當天賣出的杯數比每杯的單價多 5，','珍珠奶茶的收入為 1400 元，','則每杯賣多少元？'],A:[1],B:[2],
+   set:'設每杯賣 x 元',rows:[['賣出杯數','x+5'],['總收入','x(x+5)']],dis:['x-5','5x','x+(x+5)'],
+   eq:['x(x+5)=1400','x+(x+5)=1400','x(x-5)=1400','5x^2=1400'],w:'x^2+5x-1400=0，(x-35)(x+40)=0',
+   r:[['35',[0]],['-40',[2]]],ans:'每杯賣 35 元。'},
+  {t:'理想體重',c:['理想體重（公斤）的一種算法是：身高 × 身高 × 22（身高以公尺計），','小文用這個算法得到理想體重為 56.32 公斤，','請問小文的身高是多少公尺？'],A:[0],B:[1],
+   set:'設小文身高為 x 公尺',rows:[['理想體重','22x^2']],dis:['22x','(22x)^2','x^2+22'],
+   eq:['22x^2=56.32','22x=56.32','(22x)^2=56.32','x^2+22=56.32'],w:'x^2=2.56，x=±1.6',
+   r:[['1.6',[0]],['-1.6',[2]]],ans:'小文身高 1.6 公尺。'}
+ ]},
+ {name:'第二關　面積關係',desc:'例題 2、隨堂練習、自我評量 1、3',probs:[
+  {t:'戶外用餐區',c:['黃老闆要規劃一塊長方形戶外用餐區，','政府規定面積需在 100 平方公尺內，','其中一邊連接餐廳，不需要柵欄，','他準備用 30 公尺長的柵欄圍成，','垂直餐廳的邊長為 x 公尺，','當 x 是多少時，面積恰好是 100 平方公尺？'],A:[2,3],B:[5],
+   set:'垂直餐廳的邊為 x 公尺',rows:[['平行餐廳的邊','30-2x'],['用餐區面積','x(30-2x)']],dis:['30-x','15-x','2(30-x)'],
+   eq:['x(30-2x)=100','x(30-x)=100','2x+(30-2x)=100','x(15-x)=100'],w:'x^2-15x+50=0，(x-10)(x-5)=0',
+   r:[['10',[0]],['5',[0]]],ans:'x＝10（另一邊 10 公尺）或 x＝5（另一邊 20 公尺），兩個都合。'},
+  {t:'長方形田地',c:['一塊長方形田地的面積是 55 平方公尺，','長邊比短邊長 6 公尺，','請問短邊是多少公尺？'],A:[1],B:[0],
+   set:'設短邊為 x 公尺',rows:[['長邊','x+6'],['田地面積','x(x+6)']],dis:['6x','x-6','2x+2(x+6)'],
+   eq:['x(x+6)=55','2x+2(x+6)=55','x+(x+6)=55','6x^2=55'],w:'x^2+6x-55=0，(x+11)(x-5)=0',
+   r:[['5',[0]],['-11',[2]]],ans:'短邊 5 公尺。'},
+  {t:'放大正方形',c:['一個正方形的邊長增加 2 公分，','面積就變成原來的 4 倍，','試問原正方形的邊長為多少公分？'],A:[0],B:[1],
+   set:'設原邊長為 x 公分',rows:[['新的邊長','x+2'],['新的面積','(x+2)^2'],['原來的面積','x^2']],dis:['2x','x^2+2','4x'],
+   eq:['(x+2)^2=4x^2','x^2+2=4x^2','(x+2)^2=4x','4(x+2)^2=x^2'],w:'3x^2-4x-4=0，(x-2)(3x+2)=0',
+   r:[['2',[0]],['-\\frac{2}{3}',[2]]],ans:'原邊長 2 公分。'},
+  {t:'用原子筆量紙',c:['依霖用一枝原子筆去量一張長方形的紙，','發現紙的長正好是原子筆的兩倍長，','紙的寬比原子筆長多 6 公分，','已知紙的面積為 630 平方公分，','請問原子筆長幾公分？'],A:[1,2],B:[3],
+   set:'設原子筆長 x 公分',rows:[['紙的長','2x'],['紙的寬','x+6'],['紙的面積','2x(x+6)']],dis:['x+2','6x','x(x+6)'],
+   eq:['2x(x+6)=630','2x+(x+6)=630','x(x+6)=630','2(2x+x+6)=630'],w:'x^2+6x-315=0，(x+3)^2=324，x+3=±18',
+   r:[['15',[0]],['-21',[2]]],ans:'原子筆長 15 公分。'}
+ ]},
+ {name:'第三關　寬度問題',desc:'例題 3、隨堂練習、自我評量 2：先畫圖',probs:[
+  {t:'城堡護城河',c:['有一座邊長 100 公尺的正方形城堡，','在城堡外圍挖一圈等寬的護城河，','護城河的面積要和城堡的面積相等，','護城河要挖多寬？'],A:[1],B:[2],
+   set:'設護城河寬 x 公尺',rows:[['外圍大正方形的邊長','100+2x'],['護城河面積','(100+2x)^2-100^2']],dis:['100+x','(100+x)^2-100^2','4×100x'],
+   eq:['(100+2x)^2-100^2=100^2','(100+x)^2-100^2=100^2','(100+2x)^2=100^2','4×100x=100^2'],w:'(100+2x)^2=2×100^2，100+2x=±100\\sqrt{2}',
+   r:[['-50+50\\sqrt{2}',[0]],['-50-50\\sqrt{2}',[2]]],ans:'護城河寬 －50＋50√2 ≈ 20.7 公尺。'},
+  {t:'班旗條紋',c:['一面長 40 公分、寬 30 公分的長方形畫布，','畫上兩條互相垂直、等寬的黃色條紋，','其餘部分是藍色，','希望藍色面積等於黃色面積，','條紋的寬度應為多少公分？'],A:[1],B:[3],
+   set:'設條紋寬 x 公分',rows:[['藍色拼起來的長','40-x'],['藍色拼起來的寬','30-x'],['藍色面積','(40-x)(30-x)']],dis:['40-2x','30-2x','40x+30x'],
+   eq:['(40-x)(30-x)=600','(40-2x)(30-2x)=600','(40-x)(30-x)=1200','40x+30x=600'],w:'x^2-70x+600=0，(x-60)(x-10)=0',
+   r:[['10',[0]],['60',[3]]],ans:'條紋寬 10 公分（60 公分比畫布還寬，不合）。'},
+  {t:'照片花邊',c:['一張長 14 公分、寬 12 公分的照片，','周圍貼上等寬的花邊膠帶，','中間剩下的照片面積為 80 平方公分，','花邊膠帶的寬度為多少公分？'],A:[1],B:[2],
+   set:'設膠帶寬 x 公分',rows:[['中間的長','14-2x'],['中間的寬','12-2x']],dis:['14-x','12-x','14+2x'],
+   eq:['(14-2x)(12-2x)=80','(14-x)(12-x)=80','(14+2x)(12+2x)=80','14×12-80=2x'],w:'x^2-13x+22=0，(x-2)(x-11)=0',
+   r:[['2',[0]],['11',[3]]],ans:'膠帶寬 2 公分（寬 11 公分時兩邊就超過照片了）。'},
+  {t:'農地與菜園',c:['一塊長方形農地，長比寬多 4 公尺，','在農地內部周圍開闢一條寬 2 公尺的道路，','剩下的部分做為菜園，','道路的面積是菜園面積的三分之一，','求原來農地的寬。'],A:[0,1],B:[3],
+   set:'設農地的寬為 x 公尺',rows:[['農地的長','x+4'],['菜園的長','x'],['菜園的寬','x-4']],dis:['x+2','x-2','x+8'],
+   eq:['x(x+4)-x(x-4)=\\frac{1}{3}x(x-4)','x(x+4)=\\frac{1}{3}x(x-4)','x(x+4)-x(x-4)=3x(x-4)','(x+2)(x-2)=\\frac{1}{3}x(x+4)'],w:'24x=x^2-4x，x^2-28x=0，x(x-28)=0',
+   r:[['28',[0]],['0',[2]]],ans:'農地寬 28 公尺，長 32 公尺。'}
+ ]},
+ {name:'第四關　買賣問題',desc:'例題 4、隨堂練習、自我評量 4：設「變動的次數」',probs:[
+  {t:'團購餐券（一）',c:['團購自助餐券：基本購買 10 張，每張 700 元；','超過 10 張時，每多買 1 張，每張都便宜 10 元；','每人限購 40 張。','某人花了 15000 元購買餐券，買了幾張？'],A:[0,1],B:[3],
+   set:'設比基本張數多買 x 張',rows:[['購買張數','10+x'],['每張價格','700-10x']],dis:['700-x','10x','700+10x'],
+   eq:['(10+x)(700-10x)=15000','(10+x)+(700-10x)=15000','(10+x)(700-x)=15000','10x(700-10x)=15000'],w:'x^2-60x+800=0，(x-20)(x-40)=0',
+   r:[['20',[0]],['40',[4]]],ans:'買了 10＋20＝30 張（x＝40 時要買 50 張，超過限購）。'},
+  {t:'團購餐券（二）',c:['團購自助餐券：基本購買 10 張，每張 700 元；','超過 10 張時，每多買 1 張，每張都便宜 10 元；','每人限購 40 張。','某公司的採購算出總共要付 20000 元，請問計畫買幾張？'],A:[0,1],B:[3],
+   set:'設比基本張數多買 x 張',rows:[['購買張數','10+x'],['每張價格','700-10x']],dis:['700-x','10x','700+10x'],
+   eq:['(10+x)(700-10x)=20000','(10+x)+(700-10x)=20000','(10+x)(700-x)=20000','10x(700-10x)=20000'],w:'x^2-60x+1300=0，判別式 (-60)^2-4×1300=-1600&lt;0',
+   ns:['方程式無解，代表採購算錯了','買 30 張','買 40 張','兩個根都不合，所以買 10 張'],ans:'判別式小於 0，方程式無解，表示採購的計算有誤。'},
+  {t:'團購餐券（三）',c:['團購自助餐券：基本購買 10 張，每張 700 元；','超過 10 張時，每多買 1 張，每張都便宜 10 元；','每人限購 40 張。','校友會花了 16000 元購買餐券，買了幾張？'],A:[0,1],B:[3],
+   set:'設比基本張數多買 x 張',rows:[['購買張數','10+x'],['每張價格','700-10x']],dis:['700-x','10x','700+10x'],
+   eq:['(10+x)(700-10x)=16000','(10+x)+(700-10x)=16000','(10+x)(700-x)=16000','10x(700-10x)=16000'],w:'x^2-60x+900=0，(x-30)^2=0',
+   r:[['30（重根）',[0]]],ans:'買了 10＋30＝40 張，剛好符合限購。'},
+  {t:'賞櫻旅行團',c:['旅行社招攬賞櫻團，團員 20～30 名，','每名團費 35000 元；','團員超過 20 名時，每增加 1 名，每名團員都優惠 1000 元，','最後總收入 756000 元，','團員共有多少人？'],A:[1,2],B:[3],
+   set:'設比 20 名多了 x 人',rows:[['團員人數','20+x'],['每人團費','35000-1000x']],dis:['35000-x','1000x','35000+1000x'],
+   eq:['(20+x)(35000-1000x)=756000','(20+x)+(35000-1000x)=756000','(20+x)(35000-x)=756000','20(35000-1000x)=756000'],w:'x^2-15x+56=0，(x-7)(x-8)=0',
+   r:[['7',[0]],['8',[0]]],ans:'團員 27 人或 28 人，都在 20～30 名之內。'},
+  {t:'手遊定價',c:['遊戲 APP 每次下載定價 90 元時，單月下載量 2000 次；','定價每減少 5 元，單月下載量就增加 400 次；','想要單月總收入 26 萬元，','定價應為多少元？'],A:[0,1],B:[2],
+   set:'設定價減少了 x 次 5 元',rows:[['定價','90-5x'],['下載量','2000+400x']],dis:['90-x','2000+x','400x'],
+   eq:['(90-5x)(2000+400x)=260000','(90-5x)+(2000+400x)=260000','(90-x)(2000+400x)=260000','90×2000-5x×400x=260000'],w:'x^2-13x+40=0，(x-5)(x-8)=0',
+   r:[['5',[0]],['8',[0]]],ans:'定價 90－25＝65 元或 90－40＝50 元。'}
+ ]}
+];
+
+/* ---------- 數學式渲染 ---------- */
+const esc=c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]||c);
+function grp(s,i){let d=0,j=i;for(;j<s.length;j++){if(s[j]=='{')d++;else if(s[j]=='}'&&--d==0)break}return[s.slice(i+1,j),j+1]}
+function R(s){let o='',i=0;while(i<s.length){
+  if(s.startsWith('\\frac',i)){const[a,j]=grp(s,i+5),[b,k]=grp(s,j);o+=`<span class="fr"><span>${R(a)}</span><span>${R(b)}</span></span>`;i=k}
+  else if(s.startsWith('\\sqrt',i)){const[a,j]=grp(s,i+5);o+=`√<span class="rad">${R(a)}</span>`;i=j}
+  else if(s.startsWith('&lt;',i)){o+=' &lt; ';i+=4}
+  else if(s[i]=='^'){if(s[i+1]=='{'){const[a,j]=grp(s,i+1);o+=`<sup>${R(a)}</sup>`;i=j}else{o+=`<sup>${esc(s[i+1])}</sup>`;i+=2}}
+  else if(s[i]=='-'){o+=(i==0||'(=±{ ，'.includes(s[i-1]))?'−':' − ';i++}
+  else if(s[i]=='+'){o+=' + ';i++}
+  else if(s[i]=='='){o+=' = ';i++}
+  else if(s[i]=='x'){o+='<i>x</i>';i++}
+  else{o+=esc(s[i]);i++}}
+ return o}
+const M=s=>`<span class="m">${R(s)}</span>`;
+
+/* ---------- 音效 ---------- */
+let ac;
+function tone(f,d=.12,t='sine',v=.15,delay=0){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+delay;o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+d)}catch(e){}}
+const sfx={tap:()=>tone(660,.07,'triangle',.12),back:()=>tone(330,.08,'triangle',.1),step:()=>[523,784].forEach((f,i)=>tone(f,.15,'sine',.13,i*.08)),ok:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.18,'sine',.15,i*.09)),bad:()=>{tone(200,.2,'sawtooth',.08);tone(150,.25,'sawtooth',.08,.12)}};
+
+/* ---------- 共用 ---------- */
+const $=id=>document.getElementById(id);
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const pad=v=>String(parseInt(v||0,10)||0).padStart(2,'0');
+const escT=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=t=>{t=Math.max(0,Math.round(t||0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+const same=(a,b)=>a.length==b.length&&a.slice().sort().join()==b.slice().sort().join();
+const STEPN=['① 讀題找關鍵句','② 設未知數','③ 列方程式','④ 解方程式・選擇適合答案'];
+const PKEY='equationWorkshopPlayer',SKEY='quiz_scores_equation-workshop';
+const MIX=LV.length,MIXN=6,MIXMAX=MIXN*150,MAXT=LV.reduce((a,l)=>a+l.probs.length*100,0);
+const lvName=l=>l===MIX?'大亂鬥':LV[l].name;
+const lvLen=l=>l===MIX?MIXN:LV[l].probs.length;
+const lvMax=l=>l===MIX?MIXMAX:LV[l].probs.length*100;
+let me=Object.assign({cls:'',seat:'',name:''},store.get(PKEY)||{});
+const bestKey=()=>'equationWorkshopBest_'+me.cls+'_'+pad(me.seat);
+let S=null;
+
+/* ---------- 成績與排行榜 ---------- */
+const sumBest=b=>{let t=0,c=0;LV.forEach((_,i)=>{if(b[i]!=null){t+=b[i];c++}});return[t,c]};
+function saveRecord(lv,score,time){
+  const[total,cleared]=sumBest(store.get(bestKey())||{});
+  const rec={id:(window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now()),cls:me.cls||'未填',seat:me.cls?pad(me.seat):'00',name:me.name,
+    stage:lv,stageName:lvName(lv),score,total,cleared,date:new Date().toLocaleDateString('zh-TW'),playedAt:new Date().toISOString()};
+  if(lv===MIX)rec.time=time;
+  const all=store.get(SKEY)||[];all.push(rec);store.set(SKEY,all);
+  try{window._fbSave&&window._fbSave(rec).catch(()=>{})}catch(e){}
+}
+let RAW=[],rows=[],TAB='all',FROM='';
+const TABS=[['all','總分'],...LV.map((l,i)=>[i,l.name.split('　')[0]]),[MIX,'大亂鬥']];
+async function loadBoard(){
+  let r=null;FROM='雲端排行榜';
+  for(let k=0;k<20&&!window._fbLoad;k++)await new Promise(z=>setTimeout(z,150));
+  if(window._fbLoad){try{r=await Promise.race([window._fbLoad(),new Promise((_,j)=>setTimeout(j,5000))])}catch(e){}}
+  if(!r){r=store.get(SKEY)||[];FROM='暫時連不上雲端，先顯示這台裝置的紀錄'}
+  RAW=r;buildRows();
+}
+function buildRows(){
+  const m=new Map(),key=r=>(r.cls||'未填')+'|'+(r.seat||'00'),base=r=>({cls:r.cls||'未填',seat:r.seat||'00',name:r.name||''});
+  if(TAB==='all')RAW.forEach(r=>{const k=key(r),o=m.get(k);if(!o||(r.total||0)>o.v)m.set(k,{...base(r),v:r.total||0,c:r.cleared||0,t:0,sub:`完成 ${Number(r.cleared)||0} / ${LV.length} 關`})});
+  else RAW.filter(r=>r.stage===TAB).forEach(r=>{const k=key(r),o=m.get(k),v=r.score||0,t=r.time||0;if(!o||v>o.v||(v===o.v&&t<o.t))m.set(k,{...base(r),v,t,c:0,sub:TAB===MIX?`用時 ${fmt(t)}`:(r.date||'')})});
+  rows=[...m.values()].sort((a,b)=>b.v-a.v||b.c-a.c||a.t-b.t);
+}
+const rowHTML=(r,i)=>{const mine=r.cls===me.cls&&r.seat===pad(me.seat);return `<li class="${mine?'me':''}"><span class="rk">${i+1}</span><span class="nm">${escT(r.cls)} 班 ${escT(r.seat)} 號 ${escT(r.name)}${mine?'（你）':''}</span><span class="sc">${Number(r.v)||0} 分<small>${escT(r.sub)}</small></span></li>`};
+const EMPTY='<li><span></span><span class="nm">目前還沒有紀錄，搶第一吧！</span><span></span></li>';
+async function preview(){const keep=TAB;TAB='all';await loadBoard();$('plist').innerHTML=rows.length?rows.slice(0,5).map(rowHTML).join(''):EMPTY;TAB=keep;buildRows()}
+async function openBoard(tab){if(tab!==undefined)TAB=tab;$('boardDlg').hidden=false;$('bsrc').textContent='載入中…';$('blist').innerHTML='';drawTabs();await loadBoard();drawBoard()}
+function drawTabs(){$('btabs').innerHTML=TABS.map(([k,n])=>`<button type="button" data-t="${k}" aria-pressed="${k===TAB}">${n}</button>`).join('')}
+function drawBoard(){
+  buildRows();drawTabs();
+  const cs=[...new Set(rows.map(r=>r.cls))].sort(),keep=$('bcls').value;
+  $('bcls').innerHTML=['<option value="">全部班級</option>',...cs.map(c=>`<option value="${escT(c)}">${escT(c)} 班</option>`)].join('');
+  $('bcls').value=cs.includes(keep)?keep:(cs.includes(me.cls)?me.cls:'');
+  $('bsrc').textContent=FROM+'・'+(TAB==='all'?`四關最佳分數加總（滿分 ${MAXT} 分）`:TAB===MIX?`大亂鬥最佳成績（滿分 ${MIXMAX} 分，同分比用時）`:`${LV[TAB].name}最佳成績（滿分 ${lvMax(TAB)} 分）`);
+  listBoard();
+}
+function listBoard(){const c=$('bcls').value,l=rows.filter(r=>!c||r.cls===c).slice(0,50);$('blist').innerHTML=l.length?l.map(rowHTML).join(''):EMPTY}
+const showWho=()=>{$('whoTxt').textContent=me.cls?`${me.cls} 班 ${pad(me.seat)} 號${me.name?'　'+me.name:''}`:'尚未填寫班級座號'};
+const openWho=()=>{$('pcls').value=me.cls;$('pseat').value=me.seat;$('pname').value=me.name;$('werr').textContent='';$('whoDlg').hidden=false;setTimeout(()=>$('pcls').focus(),50)};
+
+/* ---------- 畫面 ---------- */
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id==id))}
+function renderLevels(){
+  const b=store.get(bestKey())||{},mb=b.mix;
+  $('lv').innerHTML=LV.map((l,i)=>`<button type="button" data-l="${i}"><b>${l.name.split('　')[0]}</b>${l.name.split('　')[1]}<small>${l.desc}・${l.probs.length} 題</small><div class="best">${b[i]!=null?'最佳成績：'+b[i]+' / '+l.probs.length*100:'尚未挑戰'}</div></button>`).join('')
+   +`<button type="button" data-l="${MIX}" class="mix"><b>大亂鬥</b>四種題型混合，隨機 ${MIXN} 題・計時<small>每題四步做完得正確分（滿分 100），再加時間分：60 秒內完成 +50，之後每多 2 秒少 1 分。同分比總用時。</small><div class="best">${mb?`最佳成績：${mb.s} / ${MIXMAX}・用時 ${fmt(mb.t)}`:'尚未挑戰'}</div></button>`;
+}
+function startLevel(l){
+  if(!me.cls){openWho();return}
+  const all=l===MIX?LV.flatMap((L,a)=>L.probs.map((_,b)=>[a,b])):LV[l].probs.map((_,b)=>[l,b]);
+  S={lv:l,list:l===MIX?shuf(all).slice(0,MIXN):all,idx:0,score:0,time:0};
+  loadProb();show('s-game');
+}
+function cur(){const[a,b]=S.list[S.idx];return LV[a].probs[b]}
+function loadProb(){
+  const p=cur(),n=p.rows.length;
+  Object.assign(S,{st:1,sub:'A',sel:[],pts:25,pp:0,done:false,t0:Date.now(),
+    pool:shuf([...Array(n+p.dis.length).keys()]),slots:Array(n).fill(null),pick:null,bad2:[],
+    eqOrd:shuf([0,1,2,3]),eqBad:[],nsOrd:p.ns?shuf([0,1,2,3]):[],nsBad:[],rs:(p.r||[]).map(()=>-1),bad4:[]});
+  msg('','');render();window.scrollTo({top:0,behavior:'smooth'});
+}
+const card=(p,id)=>id<p.rows.length?p.rows[id][1]:p.dis[id-p.rows.length];
+
+function render(){
+  const p=cur(),N=lvLen(S.lv);
+  $('g-lv').textContent=S.lv===MIX?'大亂鬥　'+LV[S.list[S.idx][0]].name.split('　')[1]:lvName(S.lv);
+  $('g-n').textContent=`第 ${S.idx+1} / ${N} 題`;
+  $('g-sc').textContent=S.score;
+  $('g-tm').hidden=S.lv!==MIX;tick();
+  $('g-pg').style.width=(S.idx/N*100)+'%';
+  $('g-steps').innerHTML=STEPN.map((t,i)=>`<span class="${S.done||i+1<S.st?'ok':i+1==S.st?'on':''}">${t}</span>`).join('');
+  // 題目
+  const markA=S.st>1||S.sub=='B',markB=S.st>1;
+  $('g-prob').innerHTML=`<span class="tt">${escT(p.t)}</span>`+p.c.map((c,i)=>{
+    let cl='ck';
+    if(markA&&p.A.includes(i))cl+=' a';else if(markB&&p.B.includes(i))cl+=' b';
+    else if(S.st==1){cl+=' tap';if(S.sel.includes(i))cl+=' sel'}
+    return `<span class="${cl}" data-c="${i}"${cl.includes('tap')?' tabindex="0" role="button"':''}>${escT(c)}</span>`}).join('');
+  // 面板
+  let h='';
+  if(S.st==1){
+    h=S.sub=='A'?`<p class="ask"><b class="ka">設未知數：</b>點出能讓我們<b class="ka">「用 <i>x</i> 表示問題中的未知量」</b>的句子。可能不只一句，選好按「檢查」。</p>`
+                :`<p class="ask">藍色是設未知數用的句子。<b>列方程式：</b>現在點出<b>「數量關係」</b>的句子，也就是依題意可以列成方程式的那一句。</p>`;
+  }else if(S.st==2){
+    h=`<p class="ask">用未知數 <i>x</i> 表示問題中的未知量：按住算式卡拖到表格裡（也可以點卡片再點格子），點格子裡的卡片可以退回。</p>
+      <div class="setline">${escT(p.set)}</div>
+      <div class="tb">${p.rows.map((r,i)=>{const id=S.slots[i],cl='slot'+(S.bad2.includes(i)?' bad':'')+(S.pick!=null&&id==null?' can':'');
+        return `<div class="r"><span class="lb">${escT(r[0])}</span><div class="${cl}" data-s="${i}" tabindex="0" role="button" aria-label="${escT(r[0])}的格子">${id==null?'':`<button type="button" class="chip" data-k="${id}">${M(card(p,id))}</button>`}</div></div>`}).join('')}</div>
+      <div class="pool" id="g-pool">${S.pool.map(id=>`<button type="button" class="chip${S.pick===id?' pick':''}" data-k="${id}">${M(card(p,id))}</button>`).join('')}</div>`;
+  }else if(S.st==3){
+    h=`<p class="ask">${escT(p.set)}，${p.rows.map(r=>escT(r[0])+'＝'+M(r[1])).join('，')}。<br>根據<b>黃色的數量關係</b>，依題意可列出哪一個方程式？</p>
+      <div class="opts">${S.eqOrd.map(k=>`<button type="button" class="opt${S.eqBad.includes(k)?' bad':''}" data-q="${k}"${S.eqBad.includes(k)?' disabled':''}>${M(p.eq[k])}</button>`).join('')}</div>`;
+  }else{
+    h=`<p class="ask">方程式 ${M(p.eq[0])}</p><div class="work">整理得 ${M(p.w)}</div>`;
+    if(p.ns){
+      h+=`<p class="ask">這代表什麼？</p><div class="opts">${S.nsOrd.map(k=>`<button type="button" class="opt${S.done&&k==0?' good':''}${S.nsBad.includes(k)?' bad':''}" data-n="${k}"${S.nsBad.includes(k)||S.done?' disabled':''}>${escT(p.ns[k])}</button>`).join('')}</div>`;
+    }else{
+      h+=`<p class="ask">選擇適合答案：判斷每個根是否符合條件${S.done?'':'，選好按「檢查」'}：</p><div class="roots">${p.r.map((r,i)=>`<div class="root${S.bad4.includes(i)?' bad':''}${S.done?' good':''}"><span>${M('x='+r[0])}</span><select data-r="${i}" aria-label="x 等於 ${escT(r[0])} 的判斷"${S.done?' disabled':''}><option value="-1">請選擇…</option>${RS.map((t,k)=>`<option value="${k}"${S.rs[i]===k?' selected':''}>${t}</option>`).join('')}</select></div>`).join('')}</div>`;
+    }
+    if(S.done)h+=`<div class="ansbox">答：${escT(p.ans)}</div>`;
+  }
+  $('g-panel').innerHTML=h;
+  $('g-chk').hidden=S.done||S.st==3||(S.st==4&&!!p.ns);
+  $('g-next').hidden=!S.done;
+  $('g-next').textContent=S.idx+1<N?'下一題 →':'看成績 →';
+}
+function msg(t,c){$('g-msg').innerHTML=t;$('g-msg').className='msg '+(c||'')}
+function tick(){if(S&&S.lv===MIX){const run=S.done?0:(Date.now()-S.t0)/1000;$('g-tm').textContent='⏱ '+fmt(S.time+run)}}
+setInterval(tick,500);
+function miss(t){S.pts=Math.max(5,S.pts-10);sfx.bad();msg(t+`（這一步剩 ${S.pts} 分）`,'bad')}
+function stepDone(t){
+  S.pp+=S.pts;S.pts=25;
+  if(S.st<4){S.st++;sfx.step();msg(t,'ok');render();return}
+  S.done=true;let gain=S.pp,extra='';
+  if(S.lv===MIX){const sec=(Date.now()-S.t0)/1000,b=Math.max(0,50-Math.floor(Math.max(0,sec-60)/2));S.time+=sec;gain+=b;extra=`（正確分 ${S.pp}＋時間分 ${b}，用時 ${fmt(sec)}）`}
+  S.score+=gain;sfx.ok();
+  const f=document.createElement('div');f.className='float';f.textContent='+'+gain;document.body.appendChild(f);setTimeout(()=>f.remove(),1000);
+  msg(`這題完成！得 ${gain} 分${extra}。`,'ok');render();
+}
+
+/* ---------- 各步驟檢查 ---------- */
+function check(){
+  const p=cur();
+  if(S.st==1){
+    const tg=S.sub=='A'?p.A:p.B;
+    if(!S.sel.length){msg('先點題目裡的句子。','bad');return}
+    if(same(S.sel,tg)){
+      if(S.sub=='A'){S.sub='B';S.sel=[];sfx.tap();msg('對！從這句可以用 x 表示問題中的其他未知量。','ok');render()}
+      else stepDone('對！數量關係找到了。接著設未知數，把未知量都用 x 表示。');
+      return}
+    const extra=S.sel.some(i=>!tg.includes(i)),lack=tg.some(i=>!S.sel.includes(i));
+    if(S.sub=='A')miss(extra&&lack?'選錯了，再讀一次：哪一句說出兩個量之間「差多少、幾倍、每多…就…」？':extra?'有選到不需要的句子。範圍限制或問題句不是用來設未知數的。':'還少了一句：要用 x 表示未知量，需要的條件不只一句。');
+    else miss(extra?'有選到不需要的句子。數量關係通常是「總共、面積是、收入為、相等」這類句子。':'還沒找到數量關係，找找哪一句說出某個量「是」多少。');
+    S.sel=[];render();return;
+  }
+  if(S.st==2){
+    if(S.slots.some(v=>v==null)){msg('表格還有空格。','bad');return}
+    S.bad2=S.slots.map((v,i)=>v===i?-1:i).filter(i=>i>=0);
+    if(!S.bad2.length){stepDone('未知數設好了！接著列方程式。');return}
+    miss('紅框的格子不對，把卡片拖回去再想想。');render();return;
+  }
+  if(S.st==4&&!p.ns){
+    if(S.rs.some(v=>v<0)){msg('每個根都要選一個判斷。','bad');return}
+    S.bad4=S.rs.map((v,i)=>p.r[i][1].includes(v)?-1:i).filter(i=>i>=0);
+    if(!S.bad4.length){stepDone('');return}
+    miss('紅框的判斷不對。想一想：題目問的是什麼量？它能是負數、小數嗎？有沒有上限？');render();
+  }
+}
+function pickEq(k){
+  const p=cur();
+  if(k===0){stepDone('方程式正確！接著解方程式、選擇適合答案。');return}
+  S.eqBad.push(k);miss('這個方程式和題意不符。回頭對照黃色的數量關係和表格裡的式子。');render();
+}
+function pickNs(k){if(S.done)return;if(k===0){stepDone('');return}S.nsBad.push(k);miss('判別式小於 0，方程式根本沒有解喔。');render()}
+
+/* ---------- 第②步：拖拉（Pointer Events，按住即拖） ---------- */
+function moveCard(id,to){ // to: 格子編號 或 'pool'
+  const from=S.slots.indexOf(id);
+  if(from>=0)S.slots[from]=null;else S.pool=S.pool.filter(x=>x!==id);
+  if(to==='pool'){S.pool.push(id)}
+  else{const old=S.slots[to];if(old!=null){if(from>=0)S.slots[from]=old;else S.pool.push(old)}S.slots[to]=id}
+  S.pick=null;S.bad2=S.bad2.filter(i=>i!==to&&i!==from);
+}
+let D=null;
+document.addEventListener('pointerdown',e=>{
+  if(!S||S.st!=2||S.done||e.button>0)return;
+  const el=e.target.closest('#g-panel .chip');if(!el)return;
+  D={el,id:+el.dataset.k,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,pid:e.pointerId,on:false};
+  try{el.setPointerCapture(e.pointerId)}catch(_){}
+});
+function dropTarget(x,y){const t=document.elementFromPoint(x,y);if(!t)return null;const s=t.closest('.slot');if(s)return +s.dataset.s;if(t.closest('#g-pool'))return 'pool';return null}
+addEventListener('pointermove',e=>{
+  if(!D||e.pointerId!==D.pid)return;D.x=e.clientX;D.y=e.clientY;
+  if(!D.on){if(Math.hypot(D.x-D.x0,D.y-D.y0)<6)return;
+    const r=D.el.getBoundingClientRect();D.ox=D.x0-r.left;D.oy=D.y0-r.top;
+    const g=D.el.cloneNode(true);g.classList.add('_dg');g.classList.remove('pick');g.style.width=r.width+'px';document.body.appendChild(g);D.g=g;
+    D.el.classList.add('dim');document.body.classList.add('dragging');D.on=true;sfx.tap();}
+  e.preventDefault();D.g.style.left=(D.x-D.ox)+'px';D.g.style.top=(D.y-D.oy)+'px';
+  const t=dropTarget(D.x,D.y);
+  document.querySelectorAll('.slot.hov,.pool.hov').forEach(n=>n.classList.remove('hov'));
+  if(t==='pool')$('g-pool').classList.add('hov');else if(t!=null)document.querySelector(`.slot[data-s="${t}"]`)?.classList.add('hov');
+  if(D.y<60)scrollBy(0,-8);else if(D.y>innerHeight-60)scrollBy(0,8);
+},{passive:false});
+function endDrag(e){
+  if(!D||e.pointerId!==D.pid)return;const d=D;D=null;
+  if(!d.on){ // 點一下
+    if(e.type!='pointerup')return;
+    if(S.slots.includes(d.id)){moveCard(d.id,'pool');sfx.back()}
+    else{S.pick=S.pick===d.id?null:d.id;sfx.tap()}
+    render();return}
+  d.g.remove();document.body.classList.remove('dragging');
+  const t=e.type=='pointerup'?dropTarget(d.x,d.y):null;
+  if(t!=null){moveCard(d.id,t);sfx.tap()}
+  render();
+}
+addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
+document.addEventListener('dragstart',e=>{if(e.target.closest?.('.chip'))e.preventDefault()});
+
+/* ---------- 事件 ---------- */
+$('lv').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b)startLevel(+b.dataset.l)});
+function tapChunk(el){const i=+el.dataset.c;S.sel=S.sel.includes(i)?S.sel.filter(x=>x!==i):[...S.sel,i];sfx.tap();msg('','');render()}
+$('g-prob').addEventListener('click',e=>{const el=e.target.closest('.ck.tap');if(el&&S.st==1)tapChunk(el)});
+$('g-prob').addEventListener('keydown',e=>{const el=e.target.closest('.ck.tap');if(el&&(e.key=='Enter'||e.key==' ')){e.preventDefault();tapChunk(el);$('g-prob').querySelector(`[data-c="${el.dataset.c}"]`)?.focus()}});
+$('g-panel').addEventListener('click',e=>{
+  const q=e.target.closest('[data-q]');if(q){pickEq(+q.dataset.q);return}
+  const n=e.target.closest('[data-n]');if(n){pickNs(+n.dataset.n);return}
+  if(S.st==2){
+    const ch=e.target.closest('.chip');
+    if(ch&&e.detail===0){const id=+ch.dataset.k;if(S.slots.includes(id))moveCard(id,'pool');else S.pick=S.pick===id?null:id;render();return} // 鍵盤
+    const s=e.target.closest('.slot');
+    if(s&&!ch&&S.pick!=null){moveCard(S.pick,+s.dataset.s);sfx.tap();render()}
+  }
+});
+$('g-panel').addEventListener('keydown',e=>{const s=e.target.closest('.slot');if(s&&(e.key=='Enter'||e.key==' ')&&S.pick!=null){e.preventDefault();moveCard(S.pick,+s.dataset.s);render()}});
+$('g-panel').addEventListener('change',e=>{const s=e.target.closest('[data-r]');if(s){S.rs[+s.dataset.r]=+s.value;S.bad4=S.bad4.filter(i=>i!==+s.dataset.r)}});
+$('g-chk').onclick=check;
+$('g-next').onclick=()=>{
+  S.idx++;
+  if(S.idx<lvLen(S.lv)){loadProb();return}
+  const max=lvMax(S.lv),r=S.score/max,st=r>=.85?3:r>=.65?2:r>=.4?1:0,T=Math.round(S.time);
+  const b=store.get(bestKey())||{};let nb;
+  if(S.lv===MIX){const o=b.mix;nb=!o||S.score>o.s||(S.score===o.s&&T<o.t);if(nb)b.mix={s:S.score,t:T}}
+  else{nb=b[S.lv]==null||S.score>b[S.lv];if(nb)b[S.lv]=S.score}
+  if(nb)store.set(bestKey(),b);
+  saveRecord(S.lv,S.score,T);
+  $('e-t').textContent=st==3?'列式高手！':st==2?'做得很好！':'再練習一下！';
+  $('e-st').innerHTML=[0,1,2].map(i=>`<span class="${i<st?'':'off'}">★</span>`).join('');
+  $('e-sc').textContent=S.score+' / '+max;
+  $('e-d').textContent=(nb?'新紀錄！':'')+lvName(S.lv)+(S.lv===MIX?`・總用時 ${fmt(T)}`:'');
+  sfx.ok();show('s-end');
+};
+const home=()=>{S=null;renderLevels();show('s-start');preview()};
+$('g-home').onclick=home;$('e-home').onclick=home;
+$('e-again').onclick=()=>startLevel(S.lv);
+$('editWho').onclick=openWho;$('openBoard').onclick=()=>openBoard('all');$('e-board').onclick=()=>openBoard(S?S.lv:'all');
+$('closeBoard').onclick=()=>{$('boardDlg').hidden=true};
+$('boardDlg').addEventListener('click',e=>{if(e.target===$('boardDlg'))$('boardDlg').hidden=true});
+$('btabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;TAB=b.dataset.t==='all'?'all':+b.dataset.t;drawBoard()});
+$('bcls').addEventListener('change',listBoard);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('boardDlg').hidden=true});
+$('whoForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const cls=$('pcls').value.trim(),seat=parseInt($('pseat').value,10),name=$('pname').value.trim();
+  if(!cls){$('werr').textContent='請填寫班級。';$('pcls').focus();return}
+  if(!(seat>=1&&seat<=60)){$('werr').textContent='請填寫 1 到 60 的座號。';$('pseat').focus();return}
+  me={cls,seat:String(seat),name};store.set(PKEY,me);
+  $('whoDlg').hidden=true;showWho();renderLevels();preview();
+});
+
+/* ---------- 啟動 ---------- */
+window.claude?.hot?.snapshot?.(()=>({S}));
+function boot(d){showWho();renderLevels();preview();if(!me.cls)openWho();if(d&&d.S&&d.S.list&&d.S.slots){S=d.S;render();show('s-game')}}
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
