@@ -66,6 +66,12 @@ sup{font-size:.65em}
 .lv b{display:block;font-family:"Klee One",serif;font-size:22px;color:var(--yel)}
 .lv small{color:var(--dim);display:block;font-size:13px;margin-top:4px}
 .lv .best{color:var(--blue);font-size:13px;margin-top:6px}
+.lvc{background:#ffffff0d;border:2px solid #ffffff40;border-radius:12px;padding:14px 16px;display:grid;gap:8px;align-content:start}
+.lvc b{display:block;font-family:"Klee One",serif;font-size:22px;color:var(--yel)}
+.lvc small{color:var(--dim);font-size:13px}
+.lvc button{display:grid;gap:2px;text-align:left;padding:8px 12px;font-size:15px}
+.lvc button em{font-style:normal;color:var(--blue);font-size:13px}
+.lvc button:disabled{opacity:.5;cursor:not-allowed;transform:none}
 .lv button.mix{grid-column:1/-1;border-color:var(--pink);background:#ff8fa314}.lv button.mix b{color:var(--pink)}
 .prev{margin-top:22px}.prev h3{font-size:20px;margin:0 0 8px;color:var(--yel)}
 .src{color:var(--dim);font-size:13px;margin-top:18px}
@@ -81,6 +87,7 @@ sup{font-size:.65em}
     <div><span class="n">③</span><b>列方程式</b>根據問題中的數量關係列出 x 的一元二次方程式</div>
     <div><span class="n">④</span><b>解方程式・選擇適合答案</b>判斷答案是否符合條件</div>
   </div>
+  <p class="sub" style="margin:0 0 10px">每一關分兩個階段：先把每題列出方程式，完成後才開放第二階段「解方程式・選擇適合答案」。</p>
   <div class="lv" id="lv"></div>
   <div class="prev"><h3>總分排行榜前五名</h3><ol class="bl" id="plist"><li><span></span><span class="nm">載入中…</span><span></span></li></ol></div>
   <p class="src">題目改編自課本 4-3 例題 1～4、隨堂練習、重點整理、自我評量與「健康密碼」。每關最佳分數加總記錄到全班排行榜。</p>
@@ -182,7 +189,8 @@ body.dragging,body.dragging *{cursor:grabbing!important}
   <div class="big" id="e-sc"></div>
   <p id="e-d"></p>
   <div class="ctl">
-    <button class="btn go" id="e-again" type="button">再玩一次</button>
+    <button class="btn go" id="e-p2" type="button" hidden>進入第二階段：解方程式 →</button>
+    <button class="btn alt" id="e-again" type="button">再玩一次</button>
     <button class="btn alt" id="e-home" type="button">選其他關卡</button>
     <button class="btn alt" id="e-board" type="button">全班排行榜</button>
   </div>
@@ -352,20 +360,22 @@ const fmt=t=>{t=Math.max(0,Math.round(t||0));return Math.floor(t/60)+':'+String(
 const same=(a,b)=>a.length==b.length&&a.slice().sort().join()==b.slice().sort().join();
 const STEPN=['① 讀題找關鍵句','② 設未知數','③ 列方程式','④ 解方程式・選擇適合答案'];
 const PKEY='equationWorkshopPlayer',SKEY='quiz_scores_equation-workshop';
-const MIX=LV.length,MIXN=6,MIXMAX=MIXN*150,MAXT=LV.reduce((a,l)=>a+l.probs.length*100,0);
-const lvName=l=>l===MIX?'大亂鬥':LV[l].name;
+const MIX=LV.length,MIXN=6,MIXMAX=MIXN*150,MAXT=LV.reduce((a,l)=>a+l.probs.length*200,0);
+const PH=['','第一階段・列式','第二階段・解方程式'];
+const lvName=(l,ph)=>l===MIX?'大亂鬥（列式）':LV[l].name+(ph?'　'+PH[ph]:'');
 const lvLen=l=>l===MIX?MIXN:LV[l].probs.length;
-const lvMax=l=>l===MIX?MIXMAX:LV[l].probs.length*100;
+const lvMax=l=>l===MIX?MIXMAX:LV[l].probs.length*100; // 單一階段
+const lvBest=(b,i)=>(b[i+'a']||0)+(b[i+'b']||0);
 let me=Object.assign({cls:'',seat:'',name:''},store.get(PKEY)||{});
 const bestKey=()=>'equationWorkshopBest_'+me.cls+'_'+pad(me.seat);
 let S=null;
 
 /* ---------- 成績與排行榜 ---------- */
-const sumBest=b=>{let t=0,c=0;LV.forEach((_,i)=>{if(b[i]!=null){t+=b[i];c++}});return[t,c]};
-function saveRecord(lv,score,time){
-  const[total,cleared]=sumBest(store.get(bestKey())||{});
+const sumBest=b=>{let t=0,c=0;LV.forEach((_,i)=>{t+=lvBest(b,i);if(b[i+'a']!=null&&b[i+'b']!=null)c++});return[t,c]};
+function saveRecord(lv,ph,score,time){
+  const b=store.get(bestKey())||{},[total,cleared]=sumBest(b);
   const rec={id:(window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now()),cls:me.cls||'未填',seat:me.cls?pad(me.seat):'00',name:me.name,
-    stage:lv,stageName:lvName(lv),score,total,cleared,date:new Date().toLocaleDateString('zh-TW'),playedAt:new Date().toISOString()};
+    stage:lv,phase:ph,stageName:lvName(lv,ph),score,lvScore:lv===MIX?score:lvBest(b,lv),total,cleared,date:new Date().toLocaleDateString('zh-TW'),playedAt:new Date().toISOString()};
   if(lv===MIX)rec.time=time;
   const all=store.get(SKEY)||[];all.push(rec);store.set(SKEY,all);
   try{window._fbSave&&window._fbSave(rec).catch(()=>{})}catch(e){}
@@ -381,8 +391,8 @@ async function loadBoard(){
 }
 function buildRows(){
   const m=new Map(),key=r=>(r.cls||'未填')+'|'+(r.seat||'00'),base=r=>({cls:r.cls||'未填',seat:r.seat||'00',name:r.name||''});
-  if(TAB==='all')RAW.forEach(r=>{const k=key(r),o=m.get(k);if(!o||(r.total||0)>o.v)m.set(k,{...base(r),v:r.total||0,c:r.cleared||0,t:0,sub:`完成 ${Number(r.cleared)||0} / ${LV.length} 關`})});
-  else RAW.filter(r=>r.stage===TAB).forEach(r=>{const k=key(r),o=m.get(k),v=r.score||0,t=r.time||0;if(!o||v>o.v||(v===o.v&&t<o.t))m.set(k,{...base(r),v,t,c:0,sub:TAB===MIX?`用時 ${fmt(t)}`:(r.date||'')})});
+  if(TAB==='all')RAW.forEach(r=>{const k=key(r),o=m.get(k);if(!o||(r.total||0)>o.v)m.set(k,{...base(r),v:r.total||0,c:r.cleared||0,t:0,sub:`兩階段都完成 ${Number(r.cleared)||0} / ${LV.length} 關`})});
+  else RAW.filter(r=>r.stage===TAB).forEach(r=>{const k=key(r),o=m.get(k),v=(TAB===MIX?r.score:r.lvScore)||0,t=r.time||0;if(!o||v>o.v||(v===o.v&&t<o.t))m.set(k,{...base(r),v,t,c:0,sub:TAB===MIX?`用時 ${fmt(t)}`:'列式＋解方程式'})});
   rows=[...m.values()].sort((a,b)=>b.v-a.v||b.c-a.c||a.t-b.t);
 }
 const rowHTML=(r,i)=>{const mine=r.cls===me.cls&&r.seat===pad(me.seat);return `<li class="${mine?'me':''}"><span class="rk">${i+1}</span><span class="nm">${escT(r.cls)} 班 ${escT(r.seat)} 號 ${escT(r.name)}${mine?'（你）':''}</span><span class="sc">${Number(r.v)||0} 分<small>${escT(r.sub)}</small></span></li>`};
@@ -395,7 +405,7 @@ function drawBoard(){
   const cs=[...new Set(rows.map(r=>r.cls))].sort(),keep=$('bcls').value;
   $('bcls').innerHTML=['<option value="">全部班級</option>',...cs.map(c=>`<option value="${escT(c)}">${escT(c)} 班</option>`)].join('');
   $('bcls').value=cs.includes(keep)?keep:(cs.includes(me.cls)?me.cls:'');
-  $('bsrc').textContent=FROM+'・'+(TAB==='all'?`四關最佳分數加總（滿分 ${MAXT} 分）`:TAB===MIX?`大亂鬥最佳成績（滿分 ${MIXMAX} 分，同分比用時）`:`${LV[TAB].name}最佳成績（滿分 ${lvMax(TAB)} 分）`);
+  $('bsrc').textContent=FROM+'・'+(TAB==='all'?`四關兩階段最佳分數加總（滿分 ${MAXT} 分）`:TAB===MIX?`大亂鬥最佳成績（滿分 ${MIXMAX} 分，同分比用時）`:`${LV[TAB].name}：列式＋解方程式最佳分數（滿分 ${lvMax(TAB)*2} 分）`);
   listBoard();
 }
 function listBoard(){const c=$('bcls').value,l=rows.filter(r=>!c||r.cls===c).slice(0,50);$('blist').innerHTML=l.length?l.map(rowHTML).join(''):EMPTY}
@@ -406,33 +416,36 @@ const openWho=()=>{$('pcls').value=me.cls;$('pseat').value=me.seat;$('pname').va
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id==id))}
 function renderLevels(){
   const b=store.get(bestKey())||{},mb=b.mix;
-  $('lv').innerHTML=LV.map((l,i)=>`<button type="button" data-l="${i}"><b>${l.name.split('　')[0]}</b>${l.name.split('　')[1]}<small>${l.desc}・${l.probs.length} 題</small><div class="best">${b[i]!=null?'最佳成績：'+b[i]+' / '+l.probs.length*100:'尚未挑戰'}</div></button>`).join('')
-   +`<button type="button" data-l="${MIX}" class="mix"><b>大亂鬥</b>四種題型混合，隨機 ${MIXN} 題・計時<small>每題四步做完得正確分（滿分 100），再加時間分：60 秒內完成 +50，之後每多 2 秒少 1 分。同分比總用時。</small><div class="best">${mb?`最佳成績：${mb.s} / ${MIXMAX}・用時 ${fmt(mb.t)}`:'尚未挑戰'}</div></button>`;
+  const bs=(v,n)=>v!=null?`最佳 ${v} / ${n*100}`:'尚未挑戰';
+  $('lv').innerHTML=LV.map((l,i)=>{const open=b[i+'a']!=null;return `<div class="lvc"><b>${l.name.split('　')[0]}</b>${l.name.split('　')[1]}<small>${l.desc}・${l.probs.length} 題</small>
+    <button type="button" data-l="${i}" data-p="1"><span>第一階段　讀題・設未知數・列方程式</span><em>${bs(b[i+'a'],l.probs.length)}</em></button>
+    <button type="button" data-l="${i}" data-p="2"${open?'':' disabled'}><span>${open?'':'🔒 '}第二階段　解方程式・選擇適合答案</span><em>${open?bs(b[i+'b'],l.probs.length):'完成第一階段後開放'}</em></button></div>`}).join('')
+   +`<button type="button" data-l="${MIX}" data-p="1" class="mix"><b>大亂鬥（列式）</b>四種題型混合，隨機 ${MIXN} 題・計時<small>每題做到列出方程式為止，正確分滿分 100，再加時間分：45 秒內完成 +50，之後每多 2 秒少 1 分。同分比總用時。</small><div class="best">${mb?`最佳成績：${mb.s} / ${MIXMAX}・用時 ${fmt(mb.t)}`:'尚未挑戰'}</div></button>`;
 }
-function startLevel(l){
+function startLevel(l,ph){
   if(!me.cls){openWho();return}
   const all=l===MIX?LV.flatMap((L,a)=>L.probs.map((_,b)=>[a,b])):LV[l].probs.map((_,b)=>[l,b]);
-  S={lv:l,list:l===MIX?shuf(all).slice(0,MIXN):all,idx:0,score:0,time:0};
+  S={lv:l,ph:l===MIX?1:ph,list:shuf(all).slice(0,l===MIX?MIXN:all.length),idx:0,score:0,time:0};
   loadProb();show('s-game');
 }
 function cur(){const[a,b]=S.list[S.idx];return LV[a].probs[b]}
 function loadProb(){
   const p=cur(),n=p.rows.length;
-  Object.assign(S,{st:1,sub:'A',sel:[],pts:25,pp:0,done:false,t0:Date.now(),
+  Object.assign(S,{st:S.ph==2?4:1,sub:'A',sel:[],pts:0,pp:0,done:false,t0:Date.now(),
     pool:shuf([...Array(n+p.dis.length).keys()]),slots:Array(n).fill(null),pick:null,bad2:[],
     eqOrd:shuf([0,1,2,3]),eqBad:[],nsOrd:p.ns?shuf([0,1,2,3]):[],nsBad:[],rs:(p.r||[]).map(()=>-1),bad4:[]});
-  msg('','');render();window.scrollTo({top:0,behavior:'smooth'});
+  S.pts=stepPts();msg('','');render();window.scrollTo({top:0,behavior:'smooth'});
 }
 const card=(p,id)=>id<p.rows.length?p.rows[id][1]:p.dis[id-p.rows.length];
 
 function render(){
   const p=cur(),N=lvLen(S.lv);
-  $('g-lv').textContent=S.lv===MIX?'大亂鬥　'+LV[S.list[S.idx][0]].name.split('　')[1]:lvName(S.lv);
+  $('g-lv').textContent=S.lv===MIX?'大亂鬥　'+LV[S.list[S.idx][0]].name.split('　')[1]:LV[S.lv].name.split('　')[0]+'・'+PH[S.ph];
   $('g-n').textContent=`第 ${S.idx+1} / ${N} 題`;
   $('g-sc').textContent=S.score;
   $('g-tm').hidden=S.lv!==MIX;tick();
   $('g-pg').style.width=(S.idx/N*100)+'%';
-  $('g-steps').innerHTML=STEPN.map((t,i)=>`<span class="${S.done||i+1<S.st?'ok':i+1==S.st?'on':''}">${t}</span>`).join('');
+  $('g-steps').innerHTML=STEPN.map((t,i)=>(S.ph==1&&i==3)||(S.ph==2&&i<3)?'':`<span class="${S.done||i+1<S.st?'ok':i+1==S.st?'on':''}">${t}</span>`).join('');
   // 題目
   const markA=S.st>1||S.sub=='B',markB=S.st>1;
   $('g-prob').innerHTML=`<span class="tt">${escT(p.t)}</span>`+p.c.map((c,i)=>{
@@ -453,9 +466,9 @@ function render(){
       <div class="pool" id="g-pool">${S.pool.map(id=>`<button type="button" class="chip${S.pick===id?' pick':''}" data-k="${id}">${M(card(p,id))}</button>`).join('')}</div>`;
   }else if(S.st==3){
     h=`<p class="ask">${escT(p.set)}，${p.rows.map(r=>escT(r[0])+'＝'+M(r[1])).join('，')}。<br>根據<b>黃色的數量關係</b>，依題意可列出哪一個方程式？</p>
-      <div class="opts">${S.eqOrd.map(k=>`<button type="button" class="opt${S.eqBad.includes(k)?' bad':''}" data-q="${k}"${S.eqBad.includes(k)?' disabled':''}>${M(p.eq[k])}</button>`).join('')}</div>`;
+      <div class="opts">${S.eqOrd.map(k=>`<button type="button" class="opt${S.eqBad.includes(k)?' bad':''}${S.done&&k==0?' good':''}" data-q="${k}"${S.eqBad.includes(k)||S.done?' disabled':''}>${M(p.eq[k])}</button>`).join('')}</div>`;
   }else{
-    h=`<p class="ask">方程式 ${M(p.eq[0])}</p><div class="work">整理得 ${M(p.w)}</div>`;
+    h=`<p class="ask">${escT(p.set)}，依題意列出方程式 ${M(p.eq[0])}</p><div class="work">解方程式：${M(p.w)}</div>`;
     if(p.ns){
       h+=`<p class="ask">這代表什麼？</p><div class="opts">${S.nsOrd.map(k=>`<button type="button" class="opt${S.done&&k==0?' good':''}${S.nsBad.includes(k)?' bad':''}" data-n="${k}"${S.nsBad.includes(k)||S.done?' disabled':''}>${escT(p.ns[k])}</button>`).join('')}</div>`;
     }else{
@@ -471,15 +484,16 @@ function render(){
 function msg(t,c){$('g-msg').innerHTML=t;$('g-msg').className='msg '+(c||'')}
 function tick(){if(S&&S.lv===MIX){const run=S.done?0:(Date.now()-S.t0)/1000;$('g-tm').textContent='⏱ '+fmt(S.time+run)}}
 setInterval(tick,500);
-function miss(t){S.pts=Math.max(5,S.pts-10);sfx.bad();msg(t+`（這一步剩 ${S.pts} 分）`,'bad')}
+const stepPts=()=>S.ph==2?100:[30,30,40][S.st-1];
+function miss(t){S.pts=S.ph==2?Math.max(25,S.pts-25):Math.max(5,S.pts-10);sfx.bad();msg(t+`（這一步剩 ${S.pts} 分）`,'bad')}
 function stepDone(t){
-  S.pp+=S.pts;S.pts=25;
-  if(S.st<4){S.st++;sfx.step();msg(t,'ok');render();return}
+  S.pp+=S.pts;
+  if(S.ph==1&&S.st<3){S.st++;S.pts=stepPts();sfx.step();msg(t,'ok');render();return}
   S.done=true;let gain=S.pp,extra='';
-  if(S.lv===MIX){const sec=(Date.now()-S.t0)/1000,b=Math.max(0,50-Math.floor(Math.max(0,sec-60)/2));S.time+=sec;gain+=b;extra=`（正確分 ${S.pp}＋時間分 ${b}，用時 ${fmt(sec)}）`}
+  if(S.lv===MIX){const sec=(Date.now()-S.t0)/1000,b=Math.max(0,50-Math.floor(Math.max(0,sec-45)/2));S.time+=sec;gain+=b;extra=`（正確分 ${S.pp}＋時間分 ${b}，用時 ${fmt(sec)}）`}
   S.score+=gain;sfx.ok();
   const f=document.createElement('div');f.className='float';f.textContent='+'+gain;document.body.appendChild(f);setTimeout(()=>f.remove(),1000);
-  msg(`這題完成！得 ${gain} 分${extra}。`,'ok');render();
+  msg(S.ph==1?`列式完成！得 ${gain} 分${extra}。解方程式留到第二階段。`:`這題完成！得 ${gain} 分。`,'ok');render();
 }
 
 /* ---------- 各步驟檢查 ---------- */
@@ -511,8 +525,8 @@ function check(){
   }
 }
 function pickEq(k){
-  const p=cur();
-  if(k===0){stepDone('方程式正確！接著解方程式、選擇適合答案。');return}
+  if(S.done)return;
+  if(k===0){stepDone('');return}
   S.eqBad.push(k);miss('這個方程式和題意不符。回頭對照黃色的數量關係和表格裡的式子。');render();
 }
 function pickNs(k){if(S.done)return;if(k===0){stepDone('');return}S.nsBad.push(k);miss('判別式小於 0，方程式根本沒有解喔。');render()}
@@ -561,7 +575,7 @@ addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
 document.addEventListener('dragstart',e=>{if(e.target.closest?.('.chip'))e.preventDefault()});
 
 /* ---------- 事件 ---------- */
-$('lv').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b)startLevel(+b.dataset.l)});
+$('lv').addEventListener('click',e=>{const b=e.target.closest('button[data-l]');if(b&&!b.disabled)startLevel(+b.dataset.l,+b.dataset.p)});
 function tapChunk(el){const i=+el.dataset.c;S.sel=S.sel.includes(i)?S.sel.filter(x=>x!==i):[...S.sel,i];sfx.tap();msg('','');render()}
 $('g-prob').addEventListener('click',e=>{const el=e.target.closest('.ck.tap');if(el&&S.st==1)tapChunk(el)});
 $('g-prob').addEventListener('keydown',e=>{const el=e.target.closest('.ck.tap');if(el&&(e.key=='Enter'||e.key==' ')){e.preventDefault();tapChunk(el);$('g-prob').querySelector(`[data-c="${el.dataset.c}"]`)?.focus()}});
@@ -582,20 +596,23 @@ $('g-next').onclick=()=>{
   S.idx++;
   if(S.idx<lvLen(S.lv)){loadProb();return}
   const max=lvMax(S.lv),r=S.score/max,st=r>=.85?3:r>=.65?2:r>=.4?1:0,T=Math.round(S.time);
-  const b=store.get(bestKey())||{};let nb;
+  const b=store.get(bestKey())||{},key=S.lv+(S.ph==1?'a':'b');let nb;
   if(S.lv===MIX){const o=b.mix;nb=!o||S.score>o.s||(S.score===o.s&&T<o.t);if(nb)b.mix={s:S.score,t:T}}
-  else{nb=b[S.lv]==null||S.score>b[S.lv];if(nb)b[S.lv]=S.score}
+  else{nb=b[key]==null||S.score>b[key];if(nb)b[key]=S.score}
   if(nb)store.set(bestKey(),b);
-  saveRecord(S.lv,S.score,T);
+  saveRecord(S.lv,S.ph,S.score,T);
+  const unlock=S.lv!==MIX&&S.ph==1;
   $('e-t').textContent=st==3?'列式高手！':st==2?'做得很好！':'再練習一下！';
   $('e-st').innerHTML=[0,1,2].map(i=>`<span class="${i<st?'':'off'}">★</span>`).join('');
   $('e-sc').textContent=S.score+' / '+max;
-  $('e-d').textContent=(nb?'新紀錄！':'')+lvName(S.lv)+(S.lv===MIX?`・總用時 ${fmt(T)}`:'');
+  $('e-d').textContent=(nb?'新紀錄！':'')+lvName(S.lv,S.ph)+(S.lv===MIX?`・總用時 ${fmt(T)}`:'')+(unlock?'。第二階段「解方程式」已開放！':'');
+  $('e-p2').hidden=!unlock;
   sfx.ok();show('s-end');
 };
 const home=()=>{S=null;renderLevels();show('s-start');preview()};
 $('g-home').onclick=home;$('e-home').onclick=home;
-$('e-again').onclick=()=>startLevel(S.lv);
+$('e-again').onclick=()=>startLevel(S.lv,S.ph);
+$('e-p2').onclick=()=>startLevel(S.lv,2);
 $('editWho').onclick=openWho;$('openBoard').onclick=()=>openBoard('all');$('e-board').onclick=()=>openBoard(S?S.lv:'all');
 $('closeBoard').onclick=()=>{$('boardDlg').hidden=true};
 $('boardDlg').addEventListener('click',e=>{if(e.target===$('boardDlg'))$('boardDlg').hidden=true});
@@ -613,7 +630,7 @@ $('whoForm').addEventListener('submit',e=>{
 
 /* ---------- 啟動 ---------- */
 window.claude?.hot?.snapshot?.(()=>({S}));
-function boot(d){showWho();renderLevels();preview();if(!me.cls)openWho();if(d&&d.S&&d.S.list&&d.S.slots){S=d.S;render();show('s-game')}}
+function boot(d){showWho();renderLevels();preview();if(!me.cls)openWho();if(d&&d.S&&d.S.list&&d.S.slots&&d.S.ph){S=d.S;render();show('s-game')}}
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
 </script>
