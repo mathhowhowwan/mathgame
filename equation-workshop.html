@@ -141,6 +141,11 @@ body.dragging,body.dragging *{cursor:grabbing!important}
 .opt:hover{border-color:var(--yel)}
 .opt.bad{border-color:var(--bad);background:#ff6b6b20;opacity:.6}
 .opt.good{border-color:var(--ok);background:#7ee08a20}
+.opt.tried{border-color:var(--yel);background:#ffd84d14;opacity:.65}
+.pkfb{margin-top:12px;max-width:620px;border-left:4px solid var(--yel);background:#ffd84d18;padding:10px 14px;border-radius:0 10px 10px 0;line-height:1.7}
+.guideb{margin-top:12px}
+.guide{margin-top:10px;max-width:620px;border:2px dashed #8fd3ff80;border-radius:10px;padding:10px 14px 4px;background:#8fd3ff10}
+.guide ol{margin:6px 0;padding-left:1.4em}.guide li{margin-bottom:6px}.guide .ka{color:var(--blue)}
 .work{font-size:18px;margin:4px 0 12px}
 .roots{display:grid;gap:10px;max-width:620px}
 .root{display:grid;grid-template-columns:minmax(0,8em) minmax(0,1fr);gap:10px;align-items:center;border:2px solid #ffffff30;border-radius:10px;padding:8px 12px}
@@ -329,6 +334,29 @@ const LV=[
  ]}
 ];
 
+
+/* ---------- 「設未知數」的設法選擇與引導 ----------
+ b: 最好的設法（就是表格用的設法） h: 列得出來但比較麻煩（不扣分，說明後再選） x: 不能這樣設（扣分） */
+const PK={
+ '編班問題':[['b','設班級數為 x'],['h','設每班人數為 x','可以，但班級數就要寫成 (x＋2)÷3，出現分數，比較難列。題目說「每班人數是班級數的 3 倍少 2」，「班級數」是基準，設它為 x，每班人數就是 3x－2。'],['x','設學生總數為 x','學生總數已經知道是 225 人，不是未知量。']],
+ '兩數乘積':[['b','設甲數為 x'],['h','設乙數為 x','可以，但甲數要寫成 (x－3)÷2，出現分數。「乙數為甲數的 2 倍多 3」，甲數是基準，設甲數為 x 最好寫。'],['x','設兩數的乘積為 x','乘積已經知道是 44，不是未知量。']],
+ '連續正整數':[['b','設較小的數為 x'],['x','設兩數的乘積為 x','乘積已經知道是 240，不是未知量。'],['x','設兩數的和為 x','題目沒有給兩數的和，設了也列不出方程式。']],
+ '珍珠奶茶':[['b','設每杯賣 x 元'],['h','設賣出杯數為 x','也列得出來，單價是 x－5。但題目問的是單價，最後還要再算一步。這題直接設單價最省事。'],['x','設總收入為 x','總收入已經知道是 1400 元，不是未知量。']],
+ '理想體重':[['b','設小文身高為 x 公尺'],['h','設身高的平方為 x','可以，但最後還要開平方根才得到身高。直接設身高比較直接。'],['x','設理想體重為 x','理想體重已經知道是 56.32 公斤，不是未知量。']],
+ '戶外用餐區':[['b','設垂直餐廳的邊為 x 公尺'],['h','設平行餐廳的邊為 x 公尺','題目已經規定「垂直餐廳的邊長為 x 公尺」，要照題目的設法。'],['x','設面積為 x','面積已經知道是 100 平方公尺，不是未知量。']],
+ '長方形田地':[['b','設短邊為 x 公尺'],['h','設長邊為 x 公尺','也列得出來，短邊是 x－6。但題目問短邊，直接設短邊可以少算一步。'],['x','設面積為 x','面積已經知道是 55 平方公尺，不是未知量。']],
+ '放大正方形':[['b','設原邊長為 x 公分'],['h','設新的邊長為 x 公分','也可以，原邊長是 x－2。但題目問原邊長，直接設原邊長比較直接。'],['h','設原來的面積為 x','面積和邊長是平方關係，邊長要寫成 √x，式子會很難列。']],
+ '用原子筆量紙':[['b','設原子筆長 x 公分'],['h','設紙的長為 x 公分','可以，但原子筆長要寫成 x÷2，出現分數。紙的長、寬都是跟原子筆比，原子筆是基準。'],['x','設紙的面積為 x','面積已經知道是 630 平方公分，不是未知量。']],
+ '城堡護城河':[['b','設護城河寬 x 公尺'],['h','設外圍大正方形的邊長為 x 公尺','也列得出來，但最後還要換算寬度＝(x－100)÷2。題目問河寬，直接設河寬。'],['x','設護城河的面積為 x','護城河面積要等於城堡面積 10000 平方公尺，已經知道了。']],
+ '班旗條紋':[['b','設條紋寬 x 公分'],['x','設藍色面積為 x','藍色面積等於黃色面積，都是畫布的一半 600 平方公分，已經知道了。'],['x','設黃色面積為 x','黃色面積是畫布的一半 600 平方公分，已經知道了。']],
+ '照片花邊':[['b','設膠帶寬 x 公分'],['h','設中間剩下的長為 x 公分','也可以，中間的寬是 x－2。但題目問膠帶寬，最後還要再換算。'],['x','設中間剩下的面積為 x','中間面積已經知道是 80 平方公分，不是未知量。']],
+ '農地與菜園':[['b','設農地的寬為 x 公尺'],['h','設農地的長為 x 公尺','也可以，寬是 x－4，菜園的長寬也要跟著改寫。題目問寬，直接設寬比較直接。'],['h','設道路的面積為 x','道路面積、菜園面積都還是要用長和寬表示，設面積反而列不出來。先設邊長。']],
+ '團購餐券（一）':[['b','設比基本張數多買 x 張'],['h','設購買張數為 x 張','試試看：買 x 張，比基本多了 (x－10) 張，每張便宜 10(x－10) 元，單價＝700－10(x－10)。列得出來，但括號多、容易錯。題目說「每多買 1 張…」，一直在變的是「多買的張數」，設它為 x 最好寫。'],['h','設每張價格為 x 元','單價 x 元，多買的張數要寫成 (700－x)÷10，出現分數，很難列。']],
+ '團購餐券（二）':[['b','設比基本張數多買 x 張'],['h','設購買張數為 x 張','試試看：買 x 張，比基本多了 (x－10) 張，單價＝700－10(x－10)。列得出來，但括號多、容易錯。「每多買 1 張…」，一直在變的是「多買的張數」，設它為 x。'],['h','設每張價格為 x 元','單價 x 元，多買的張數要寫成 (700－x)÷10，出現分數，很難列。']],
+ '團購餐券（三）':[['b','設比基本張數多買 x 張'],['h','設購買張數為 x 張','試試看：買 x 張，比基本多了 (x－10) 張，單價＝700－10(x－10)。列得出來，但括號多、容易錯。「每多買 1 張…」，一直在變的是「多買的張數」，設它為 x。'],['h','設每張價格為 x 元','單價 x 元，多買的張數要寫成 (700－x)÷10，出現分數，很難列。']],
+ '賞櫻旅行團':[['b','設比 20 名多了 x 人'],['h','設團員人數為 x 人','試試看：x 人，比 20 名多了 (x－20) 人，每人團費＝35000－1000(x－20)。列得出來，但括號多。「每增加 1 名…」，一直在變的是「多出來的人數」，設它為 x 最好寫。'],['h','設每人團費為 x 元','每人團費 x 元，多出的人數要寫成 (35000－x)÷1000，出現分數，很難列。']],
+ '手遊定價':[['b','設定價減少了 x 次 5 元'],['h','設定價為 x 元','試試看：定價 x 元，比 90 元少了 (90－x) 元，也就是減了 (90－x)÷5 次，下載量＝2000＋400×(90－x)÷5。出現分數，很難列！題目說「定價每減少 5 元…」，一直在變的是「減價的次數」，設它為 x，定價和下載量都好寫。'],['h','設下載量為 x 次','下載量 x 次，減價次數要寫成 (x－2000)÷400，出現分數，很難列。']]
+};
 /* ---------- 數學式渲染 ---------- */
 const esc=c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]||c);
 function grp(s,i){let d=0,j=i;for(;j<s.length;j++){if(s[j]=='{')d++;else if(s[j]=='}'&&--d==0)break}return[s.slice(i+1,j),j+1]}
@@ -432,7 +460,7 @@ function cur(){const[a,b]=S.list[S.idx];return LV[a].probs[b]}
 function loadProb(){
   const p=cur(),n=p.rows.length;
   Object.assign(S,{st:S.ph==2?4:1,sub:'A',sel:[],pts:0,pp:0,done:false,t0:Date.now(),
-    pool:shuf([...Array(n+p.dis.length).keys()]),slots:Array(n).fill(null),pick:null,bad2:[],
+    pool:shuf([...Array(n+p.dis.length).keys()]),slots:Array(n).fill(null),pick:null,bad2:[],pk:false,pkOrd:shuf(PK[p.t].map((_,i)=>i)),pkTried:[],pkMsg:'',guide:false,
     eqOrd:shuf([0,1,2,3]),eqBad:[],nsOrd:p.ns?shuf([0,1,2,3]):[],nsBad:[],rs:(p.r||[]).map(()=>-1),bad4:[]});
   S.pts=stepPts();msg('','');render();window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -458,6 +486,16 @@ function render(){
   if(S.st==1){
     h=S.sub=='A'?`<p class="ask"><b class="ka">設未知數：</b>點出能讓我們<b class="ka">「用 <i>x</i> 表示問題中的未知量」</b>的句子。可能不只一句，選好按「檢查」。</p>`
                 :`<p class="ask">藍色是設未知數用的句子。<b>列方程式：</b>現在點出<b>「數量關係」</b>的句子，也就是依題意可以列成方程式的那一句。</p>`;
+  }else if(S.st==2&&!S.pk){
+    const O=PK[p.t],q=p.c[p.c.length-1];
+    h=`<p class="ask"><b>設未知數：</b>先決定要設哪一個量為 <i>x</i>。好的設法是：<b>其他未知量都能用 x 簡單寫出來</b>。題目問的量，不一定就是最好的 x。</p>
+      <div class="opts">${S.pkOrd.map(i=>{const t=S.pkTried.includes(i);return `<button type="button" class="opt${t?(O[i][0]=='x'?' bad':' tried'):''}" data-pk="${i}"${t?' disabled':''}>${escT(O[i][1])}</button>`}).join('')}</div>
+      ${S.pkMsg?`<div class="pkfb">${S.pkMsg}</div>`:''}
+      <button type="button" class="btn alt guideb" data-guide>💡 ${S.guide?'收起引導':'我需要引導'}</button>
+      <div class="guide"${S.guide?'':' hidden'}><b>想一想，三個問題：</b><ol>
+        <li>題目問什麼？「${escT(q)}」──問的量不一定是最好的 x。</li>
+        <li>看<span class="ka">藍色句子</span>：哪個量是「基準」，其他量都是從它算出來的？（例如「A 是 B 的 3 倍少 2」，B 就是基準）</li>
+        <li>有沒有「每…就…」？有的話，一直在變的「次數」（多買幾張、減價幾次）通常就是最好的 x。</li></ol></div>`;
   }else if(S.st==2){
     h=`<p class="ask">用未知數 <i>x</i> 表示問題中的未知量：按住算式卡拖到表格裡（也可以點卡片再點格子），點格子裡的卡片可以退回。</p>
       <div class="setline">${escT(p.set)}</div>
@@ -477,7 +515,7 @@ function render(){
     if(S.done)h+=`<div class="ansbox">答：${escT(p.ans)}</div>`;
   }
   $('g-panel').innerHTML=h;
-  $('g-chk').hidden=S.done||S.st==3||(S.st==4&&!!p.ns);
+  $('g-chk').hidden=S.done||S.st==3||(S.st==2&&!S.pk)||(S.st==4&&!!p.ns);
   $('g-next').hidden=!S.done;
   $('g-next').textContent=S.idx+1<N?'下一題 →':'看成績 →';
 }
@@ -528,6 +566,14 @@ function pickEq(k){
   if(S.done)return;
   if(k===0){stepDone('');return}
   S.eqBad.push(k);miss('這個方程式和題意不符。回頭對照黃色的數量關係和表格裡的式子。');render();
+}
+function pickSet(i){
+  const p=cur(),o=PK[p.t][i];
+  if(o[0]=='b'){S.pk=true;S.pkMsg='';sfx.step();msg(`好設法！${escT(p.set)}，接著把其他未知量都用 x 表示。`,'ok');render();return}
+  S.pkTried.push(i);
+  if(o[0]=='x'){S.pkMsg='';miss(o[2])}
+  else{S.pkMsg='🤔 '+escT(o[2]);sfx.back();msg('換一個設法試試看（不扣分）。','')}
+  render();
 }
 function pickNs(k){if(S.done)return;if(k===0){stepDone('');return}S.nsBad.push(k);miss('判別式小於 0，方程式根本沒有解喔。');render()}
 
@@ -582,6 +628,8 @@ $('g-prob').addEventListener('keydown',e=>{const el=e.target.closest('.ck.tap');
 $('g-panel').addEventListener('click',e=>{
   const q=e.target.closest('[data-q]');if(q){pickEq(+q.dataset.q);return}
   const n=e.target.closest('[data-n]');if(n){pickNs(+n.dataset.n);return}
+  if(e.target.closest('[data-guide]')){S.guide=!S.guide;sfx.tap();render();return}
+  const k=e.target.closest('[data-pk]');if(k){pickSet(+k.dataset.pk);return}
   if(S.st==2){
     const ch=e.target.closest('.chip');
     if(ch&&e.detail===0){const id=+ch.dataset.k;if(S.slots.includes(id))moveCard(id,'pool');else S.pick=S.pick===id?null:id;render();return} // 鍵盤
@@ -630,7 +678,7 @@ $('whoForm').addEventListener('submit',e=>{
 
 /* ---------- 啟動 ---------- */
 window.claude?.hot?.snapshot?.(()=>({S}));
-function boot(d){showWho();renderLevels();preview();if(!me.cls)openWho();if(d&&d.S&&d.S.list&&d.S.slots&&d.S.ph){S=d.S;render();show('s-game')}}
+function boot(d){showWho();renderLevels();preview();if(!me.cls)openWho();if(d&&d.S&&d.S.list&&d.S.slots&&d.S.ph&&d.S.pkOrd){S=d.S;render();show('s-game')}}
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
 </script>
